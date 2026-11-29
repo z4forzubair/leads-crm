@@ -1,0 +1,1185 @@
+<title>Leads CRM</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="leads-crm-page-version" content="1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: "today" tiles on top; the lead table on the left; the selected lead (or a form) on the right, sliding over the table on phones. */
+:root {
+  --bg: #f3f5f4;
+  --surface: #ffffff;
+  --ink: #18211f;
+  --muted: #5b6965;
+  --line: #dbe1de;
+  --accent: #0d6a5b;
+  --accent-ink: #ffffff;
+  --accent-soft: #e0efeb;
+  --warn: #9a5800;
+  --warn-soft: #fbefd9;
+  --bad: #b42318;
+  --bad-soft: #fce7e4;
+  --good: #1d7737;
+  --good-soft: #e2f2e6;
+  --shadow: rgba(16, 24, 22, 0.16);
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111716; --surface: #19211f; --ink: #e4ebe8; --muted: #98a6a1; --line: #2b3532;
+    --accent: #4dbfa5; --accent-ink: #0c1715; --accent-soft: #163831; --warn: #eeb25a; --warn-soft: #382b13;
+    --bad: #f0857b; --bad-soft: #3b1c19; --good: #7dce8d; --good-soft: #193220; --shadow: rgba(0, 0, 0, 0.45);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111716; --surface: #19211f; --ink: #e4ebe8; --muted: #98a6a1; --line: #2b3532;
+  --accent: #4dbfa5; --accent-ink: #0c1715; --accent-soft: #163831; --warn: #eeb25a; --warn-soft: #382b13;
+  --bad: #f0857b; --bad-soft: #3b1c19; --good: #7dce8d; --good-soft: #193220; --shadow: rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font-body); }
+button, input, select, textarea { font: inherit; color: inherit; }
+.wrap {
+  max-width: 1320px; margin: 0 auto; display: grid; gap: 16px;
+  padding-block: 20px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+h1 { font-size: 22px; font-weight: 600; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font-size: 12px; font-weight: 600; margin: 0; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+.sub { color: var(--muted); font-size: 13px; }
+.head-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 5px 11px; cursor: pointer; font-size: 13px; }
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.08); color: var(--accent-ink); }
+.btn.danger { border-color: var(--bad); color: var(--bad); }
+.btn.danger.armed { background: var(--bad); color: var(--surface); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.pipe-pick { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.pipe-pick select { font-weight: 500; color: var(--ink); }
+.who .pipe { display: table; margin-top: 3px; font-size: 11px; padding: 0 6px; border-radius: 4px; background: var(--bg); border: 1px solid var(--line); color: var(--muted); }
+.banner { background: var(--warn-soft); color: var(--warn); border-radius: 8px; padding: 8px 12px; font-size: 13px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.banner.info { background: var(--accent-soft); color: var(--accent); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; text-align: left; cursor: pointer; }
+.tile:hover { border-color: var(--accent); }
+.tile[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.tile b { display: block; font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.3; }
+.tile span { font-size: 13px; color: var(--muted); }
+.tile.answer b { color: var(--accent); }
+.tile.due b { color: var(--bad); }
+.tile.init b { color: var(--warn); }
+.main { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
+#detail { position: sticky; top: calc(12px + env(safe-area-inset-top, 0px)); max-height: calc(100vh - 24px); overflow-y: auto; }
+.main.no-detail { grid-template-columns: 1fr; }
+.main.no-detail #detail { display: none; }
+.detail-close { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; }
+.detail-close:hover { color: var(--ink); border-color: var(--accent); }
+@media (max-width: 1000px) {
+  .main { grid-template-columns: minmax(0, 1fr) minmax(280px, 1fr); gap: 12px; }
+  .col-sender, .col-id { display: none; }
+  th, td { padding-left: 8px; padding-right: 8px; }
+  .tile { padding: 8px 10px; }
+}
+@media (max-width: 600px) {
+  .main { grid-template-columns: 1fr; }
+  #detail {
+    position: fixed; top: 0; right: 0; bottom: 0; width: min(92vw, 420px); max-height: none;
+    border-radius: 12px 0 0 12px; z-index: 40; box-shadow: -8px 0 24px var(--shadow);
+    padding-top: env(safe-area-inset-top, 0px); padding-right: env(safe-area-inset-right, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+    transform: translateX(105%); visibility: hidden;
+  }
+  #detail.open { transform: none; visibility: visible; }
+  .detail-close { top: calc(10px + env(safe-area-inset-top, 0px)); }
+}
+@media (max-width: 600px) and (prefers-reduced-motion: no-preference) { #detail { transition: transform 180ms ease, visibility 180ms; } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; border-bottom: 1px solid var(--line); }
+input[type="search"], input[type="text"], input[type="email"], input[type="url"], input[type="tel"], input[type="number"], input[type="date"], select, textarea {
+  background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-width: 0;
+}
+input[type="search"] { flex: 1 1 220px; }
+textarea { width: 100%; resize: vertical; min-height: 84px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tablebox { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+table.no-sender .col-sender { display: none; }
+th { text-align: left; font-size: 12px; font-weight: 500; color: var(--muted); padding: 8px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--accent-soft); }
+tbody tr[aria-selected="true"] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+tbody tr:last-child td { border-bottom: 0; }
+.id { font-family: var(--font-mono); font-size: 13px; color: var(--muted); white-space: nowrap; }
+.who b { font-weight: 500; display: block; }
+.who span { color: var(--muted); font-size: 13px; }
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-right: 6px; vertical-align: middle; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { font-size: 12px; padding: 1px 7px; border-radius: 6px; border: 1px dashed var(--muted); color: var(--muted); white-space: nowrap; }
+.chip.sent { border: 1px solid transparent; background: var(--accent-soft); color: var(--accent); }
+.chip.skipped { text-decoration: line-through; opacity: 0.6; }
+.chip.conn { border: 1px solid transparent; background: var(--good-soft); color: var(--good); }
+button.chip { font: inherit; font-size: 12px; background: none; cursor: pointer; line-height: 1.5; }
+button.chip.sent { background: var(--accent-soft); }
+button.chip:hover { border-color: var(--accent); border-style: solid; color: var(--accent); }
+select.stage-select { cursor: pointer; padding: 2px 4px 2px 8px; font-size: 12px; max-width: 132px; }
+select.stage-select:hover { border-color: var(--accent); }
+select.stage-select:disabled { cursor: default; }
+.nextbtn { background: none; border: 0; padding: 0; text-align: left; cursor: pointer; font-size: 13px; color: inherit; }
+.nextbtn:hover b, .nextbtn:hover { text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
+.menu { position: fixed; z-index: 50; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 28px var(--shadow); padding: 10px; display: grid; gap: 6px; min-width: 210px; max-width: 280px; }
+.menu .btn { text-align: left; }
+.menu-title { font-size: 12px; color: var(--muted); padding: 0 2px 2px; }
+.menu-date { display: grid; gap: 4px; font-size: 12px; color: var(--muted); margin-top: 4px; }
+.toast { position: fixed; z-index: 60; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--surface); padding: 8px 14px; border-radius: 8px; font-size: 13px; box-shadow: 0 6px 18px var(--shadow); max-width: calc(100vw - 32px); }
+.toast.err { background: var(--bad); }
+.pill { display: inline-block; font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 999px; white-space: nowrap; background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+.pill.Initiated { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+.pill.Replied { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.Meeting, .pill.Proposal, .pill.Client { background: var(--good-soft); color: var(--good); border-color: transparent; }
+.pill.Lost, .pill.Not-interested { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
+.next { font-size: 13px; }
+.next b { font-weight: 500; display: block; white-space: nowrap; }
+.next.overdue b { color: var(--bad); }
+.next.today b { color: var(--warn); }
+.empty { padding: 24px 16px; color: var(--muted); text-align: center; }
+.empty p { margin: 0 auto; max-width: 52ch; }
+.detail { padding: 16px; display: grid; gap: 18px; }
+.detail-head { display: grid; gap: 4px; padding-right: 40px; }
+.detail-head h3 { margin: 0; font-size: 20px; font-weight: 600; text-wrap: balance; overflow-wrap: anywhere; }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); }
+.meta span { overflow-wrap: anywhere; }
+.meta a, .link a { color: var(--accent); }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font-size: 13px; text-decoration: underline; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.controls label, .field { display: grid; gap: 4px; font-size: 12px; color: var(--muted); min-width: 0; }
+.saved { font-size: 12px; min-height: 18px; color: var(--muted); }
+.saved.ok { color: var(--good); }
+.saved.err { color: var(--bad); }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tag { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 2px 4px 2px 8px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); }
+.tag button { border: 0; background: none; cursor: pointer; color: var(--muted); padding: 0 4px; line-height: 1; }
+.tags input { width: 120px; font-size: 13px; padding: 3px 8px; }
+.note { font-size: 13px; padding: 8px 12px; border-radius: 8px; background: var(--good-soft); color: var(--good); }
+section.block { display: grid; gap: 8px; }
+.items { display: grid; gap: 10px; }
+.item { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 6px; min-width: 0; }
+.item.planned { border-style: dashed; }
+.item.overdue { border-color: var(--bad); }
+.item.received { background: var(--accent-soft); border-color: transparent; }
+.item.skipped { opacity: 0.6; }
+.item.event { background: var(--bg); border-color: transparent; padding: 6px 12px; }
+.item .top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--muted); }
+.item .top b { color: var(--ink); font-weight: 500; }
+.item .subj { font-weight: 500; font-size: 14px; overflow-wrap: anywhere; }
+.item p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.item .acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.count { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.count.over { color: var(--bad); font-weight: 500; }
+.ctx { display: grid; gap: 4px; min-width: 0; }
+.ctx h4 { margin: 0; font-size: 14px; font-weight: 600; }
+.ctx .link { font-size: 13px; overflow-wrap: anywhere; }
+.ctx p { margin: 0; white-space: pre-wrap; max-width: 70ch; overflow-wrap: anywhere; }
+.clamp { max-height: 220px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 75%, transparent); mask-image: linear-gradient(#000 75%, transparent); }
+.addform { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+.addform .row { display: flex; flex-wrap: wrap; gap: 8px; }
+.form { display: grid; gap: 14px; }
+.form .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.form .field input, .form .field select, .form .field textarea { width: 100%; }
+.form .field small { color: var(--muted); font-size: 12px; }
+.form .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.req { color: var(--bad); }
+.hint { font-size: 13px; color: var(--muted); margin: 0; }
+.dupe { font-size: 13px; padding: 8px 12px; border-radius: 8px; background: var(--warn-soft); color: var(--warn); }
+.head-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (prefers-reduced-motion: no-preference) { tbody tr, .btn, .tile { transition: background 120ms, border-color 120ms; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1 id="crm-name">Leads CRM</h1>
+      <div class="sub" id="status-line" aria-live="polite">Loading leads…</div>
+    </div>
+    <div class="head-actions">
+      <label class="pipe-pick" for="f-pipe" id="pipe-pick" hidden>Pipeline <select id="f-pipe"><option value="">All pipelines</option></select></label>
+      <button class="btn primary" id="add-lead" hidden>Add lead</button>
+      <button class="btn" id="open-settings" hidden>Settings</button>
+      <button class="btn" id="exp-csv" hidden>Export CSV</button>
+      <button class="btn" id="exp-json" hidden>Export backup</button>
+      <span class="saved" id="exp-msg" aria-live="polite"></span>
+    </div>
+  </header>
+  <div class="banner info" id="ro-banner" hidden>You can view this CRM, but your access doesn't let you change it.</div>
+  <div class="banner" id="demo-banner" hidden>
+    <span id="demo-text">The leads marked D1, D2… are examples so you can see how the CRM works.</span>
+    <button class="btn danger" id="demo-remove">Remove examples</button>
+  </div>
+
+  <div class="tiles" role="group" aria-label="Quick filters">
+    <button class="tile answer" id="f-answer" data-filter="answer" aria-pressed="false"><b id="n-answer">0</b><span>Replied, needs your answer</span></button>
+    <button class="tile due" id="f-due" data-filter="due" aria-pressed="false"><b id="n-due">0</b><span>Follow-ups due or late</span></button>
+    <button class="tile init" id="f-init" data-filter="init" aria-pressed="false"><b id="n-init">0</b><span>Started, touches pending</span></button>
+    <button class="tile" id="f-active" data-filter="active" aria-pressed="false"><b id="n-active">0</b><span>Active leads</span></button>
+    <button class="tile" id="f-all" data-filter="all" aria-pressed="true"><b id="n-all">0</b><span>All leads</span></button>
+  </div>
+
+  <div class="main">
+    <section class="panel" aria-label="Leads">
+      <div class="toolbar">
+        <input type="search" id="q" placeholder="Search name, company, email, phone, tag" aria-label="Search leads">
+        <select id="f-stage" aria-label="Stage"><option value="">All stages</option></select>
+        <select id="f-sender" aria-label="Sender" hidden><option value="">Any sender</option></select>
+      </div>
+      <div class="tablebox">
+        <table id="lead-table" class="no-sender">
+          <thead><tr><th class="col-id">ID</th><th>Lead</th><th>Outreach</th><th>Stage</th><th>Next</th><th class="col-sender">Sender</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="empty" hidden></div>
+    </section>
+
+    <section class="panel" aria-label="Lead detail" id="detail"></section>
+  </div>
+</div>
+<div class="menu" id="menu" role="dialog" aria-label="Quick update" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function () {
+  "use strict";
+  /* Leads CRM page. The leads-crm skill reads and writes the same database with the same rules:
+     settings/main, leads/<ID> (small summary) and details/<ID> (context and timeline). */
+  var PAGE_VERSION = 1;
+  var STAGES = ["New", "Initiated", "Contacted", "Replied", "Meeting", "Proposal", "Client", "Lost", "Not interested"];
+  var AUTO = { "New": 1, "Initiated": 1, "Contacted": 1 };
+  var CLOSED = { "Client": 1, "Lost": 1, "Not interested": 1 };
+  var FIRST_KINDS = ["invite", "inmail", "email", "dm", "message", "call"];
+  var KIND_NAME = { invite: "Connection note", inmail: "InMail", email: "Email", dm: "LinkedIn message", message: "Message", call: "Call", reply: "Their reply", note: "Note", event: "Event" };
+  var CHIP_NAME = { invite: "Invite", inmail: "InMail", email: "Email", dm: "DM", message: "Msg", call: "Call" };
+  var DEFAULTS = { name: "Leads CRM", you: "", senders: [], defaultSender: "", brands: [], pipelines: [], timezone: "", noteLimit: 300, rules: "" };
+
+  var db = null, downloads = null;
+  var settings = clone(DEFAULTS), settingsExists = false;
+  var leads = [];
+  var selected = null, detailDoc = undefined, detailUnsub = null;
+  var mode = "lead";            /* lead | add | edit | settings */
+  var formOpenFor = null;       /* which form is on screen, so live updates don't wipe what's being typed */
+  var filter = "all";
+  var busy = false;
+  var expanded = {};
+  var canWrite = true;          /* optimistic until the platform says otherwise or a write is refused */
+  var canAdmin = false;
+  var started = false;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function clone(o) { return JSON.parse(JSON.stringify(o == null ? {} : o)); }
+  function today() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function fmtDate(s) {
+    if (!s) return "";
+    var p = String(s).slice(0, 10).split("-");
+    if (p.length !== 3) return esc(s);
+    var m = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+p[1] - 1] || "";
+    return (+p[2]) + " " + m + " " + p[0];
+  }
+  function safeUrl(u) { return /^https:\/\//i.test(String(u || "")) ? String(u) : null; }
+  function cls(s) { return String(s || "").replace(/[^A-Za-z0-9]+/g, "-"); }
+  function itemName(it) { return it.label || KIND_NAME[it.kind] || it.kind || "Item"; }
+  function list(v) { return Array.isArray(v) ? v.filter(function (x) { return typeof x === "string" && x.trim(); }) : []; }
+  function splitList(s) {
+    var seen = {}, out = [];
+    String(s || "").split(/[,\n]/).forEach(function (x) { x = x.trim(); if (x && !seen[x.toLowerCase()]) { seen[x.toLowerCase()] = 1; out.push(x); } });
+    return out;
+  }
+  function noteLimit() { var n = +settings.noteLimit; return n > 0 ? n : 300; }
+
+  /* ---- Lookup keys. The skill builds them the same way. ---- */
+  function linkedinKey(url) {
+    var m = String(url || "").match(/linkedin\.com\/in\/([^\/?#]+)/i);
+    return m ? decodeURIComponentSafe(m[1]).toLowerCase() : null;
+  }
+  function decodeURIComponentSafe(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }
+  function emailKey(e) { var s = String(e || "").trim().toLowerCase(); return s && s.indexOf("@") > 0 ? s : null; }
+  function phoneKey(p) { var d = String(p || "").replace(/\D+/g, ""); return d.length >= 6 ? d : null; }
+  function searchTokens(l) {
+    var t = {};
+    function add(w) { w = String(w || "").toLowerCase().trim(); if (w.length >= 2) t[w] = 1; }
+    String((l.name || "") + " " + (l.company || "")).split(/[^\p{L}\p{N}]+/u).forEach(add);
+    var ek = emailKey(l.email);
+    if (ek) { add(ek); add(ek.split("@")[1]); }
+    add(linkedinKey(l.linkedin));
+    add(phoneKey(l.phone));
+    list(l.tags).forEach(add);
+    return Object.keys(t);
+  }
+
+  /* ---- Derived summary fields. The skill applies exactly these rules. ---- */
+  function summarize(det, lead) {
+    var tl = (det && det.timeline) || [];
+    var touches = {};
+    FIRST_KINDS.forEach(function (k) {
+      var its = tl.filter(function (t) { return t.kind === k && t.round === "first"; });
+      if (!its.length) { touches[k] = null; return; }   /* null, not absent: a merge-write must overwrite an old value */
+      if (its.some(function (t) { return t.status === "sent"; })) touches[k] = "sent";
+      else if (its.some(function (t) { return t.status === "draft" || t.status === "scheduled"; })) touches[k] = "planned";
+      else touches[k] = "skipped";
+    });
+    var firstSent = tl.some(function (t) { return t.round === "first" && t.status === "sent"; });
+    var firstPending = tl.some(function (t) { return t.round === "first" && (t.status === "draft" || t.status === "scheduled"); });
+    var pending = tl.filter(function (t) { return (t.status === "draft" || t.status === "scheduled") && t.planned; })
+      .sort(function (a, b) { return a.planned < b.planned ? -1 : a.planned > b.planned ? 1 : 0; });
+    var comm = tl.map(function (t, i) { return { t: t, i: i }; })
+      .filter(function (x) { return (x.t.status === "sent" || x.t.status === "received") && x.t.date; })
+      .sort(function (a, b) { return a.t.date < b.t.date ? -1 : a.t.date > b.t.date ? 1 : a.i - b.i; });
+    var ins = comm.filter(function (x) { return x.t.status === "received"; });
+    var outs = comm.filter(function (x) { return x.t.status === "sent"; });
+    var stage = (lead && lead.stage) || "New";
+    if (AUTO[stage]) {
+      if (ins.length) stage = "Replied";
+      else if (firstSent && firstPending) stage = "Initiated";
+      else if (outs.length) stage = "Contacted";
+      else stage = "New";
+    }
+    var closed = !!CLOSED[stage];
+    return {
+      touches: touches,
+      connected: tl.some(function (t) { return t.kind === "event" && /connected/i.test(t.label || t.body || ""); }) || !!(lead && lead.connected),
+      nextDue: closed || !pending.length ? null : pending[0].planned,
+      nextDueWhat: closed || !pending.length ? null : itemName(pending[0]),
+      lastIn: ins.length ? ins[ins.length - 1].t.date : null,
+      lastOut: outs.length ? outs[outs.length - 1].t.date : null,
+      needsAnswer: !closed && comm.length > 0 && comm[comm.length - 1].t.status === "received",
+      firstContact: outs.length ? outs[0].t.date : null,
+      stage: stage
+    };
+  }
+
+  /* ---- List ---- */
+  function isDue(l) { return !!(l.nextDue && l.nextDue <= today() && !CLOSED[l.stage]); }
+  function haystack(l) {
+    return [l.id, l.name, l.title, l.company, l.email, l.phone, l.linkedin, l.campaign, l.sender, l.brand, l.location]
+      .concat(l.tags || [], l.search || []).join(" ").toLowerCase();
+  }
+  function pipelines() {
+    var set = {}, out = [];
+    list(settings.pipelines).concat(leads.map(function (l) { return l.pipeline; })).forEach(function (p) {
+      if (p && !set[p]) { set[p] = 1; out.push(p); }
+    });
+    return out;
+  }
+  function senders() {
+    var set = {}, out = [];
+    list(settings.senders).concat(leads.map(function (l) { return l.sender; })).forEach(function (s) {
+      if (s && !set[s]) { set[s] = 1; out.push(s); }
+    });
+    return out;
+  }
+  function inPipe(l) {
+    var p = $("f-pipe").value;
+    return !p || (p === "__none" ? !l.pipeline : l.pipeline === p);
+  }
+  function scoped() { return leads.filter(inPipe); }
+  function renderPipes() {
+    var sel = $("f-pipe"), cur = sel.value, pipes = pipelines();
+    var none = leads.some(function (l) { return !l.pipeline; });
+    $("pipe-pick").hidden = !pipes.length;
+    var opts = ['<option value="">All pipelines</option>'].concat(pipes.map(function (p) {
+      return '<option value="' + esc(p) + '"' + (p === cur ? " selected" : "") + ">" + esc(p) + "</option>";
+    }));
+    if (none && pipes.length) opts.push('<option value="__none"' + (cur === "__none" ? " selected" : "") + ">Not set</option>");
+    sel.innerHTML = opts.join("");
+    if (cur && sel.value !== cur) sel.value = "";
+  }
+  function visible() {
+    var q = $("q").value.trim().toLowerCase();
+    var st = $("f-stage").value, sd = $("f-sender").value;
+    return scoped().filter(function (l) {
+      if (st && l.stage !== st) return false;
+      if (sd && l.sender !== sd) return false;
+      if (filter === "answer" && !l.needsAnswer) return false;
+      if (filter === "due" && !isDue(l)) return false;
+      if (filter === "init" && l.stage !== "Initiated") return false;
+      if (filter === "active" && CLOSED[l.stage]) return false;
+      if (!q) return true;
+      var h = haystack(l);
+      return q.split(/\s+/).every(function (t) { return h.indexOf(t) !== -1; });
+    }).sort(function (a, b) {
+      if (filter === "due") return (a.nextDue || "") < (b.nextDue || "") ? -1 : (a.nextDue || "") > (b.nextDue || "") ? 1 : 0;
+      return (b.n || 0) - (a.n || 0) || String(b.id).localeCompare(String(a.id));
+    });
+  }
+  function touchChips(l) {
+    var t = l.touches || {}, out = [];
+    var editable = canWrite && l.stage !== "Client";
+    FIRST_KINDS.forEach(function (k) {
+      if (!t[k]) return;
+      var mark = t[k] === "sent" ? "✓ " : t[k] === "planned" ? "○ " : "";
+      var label = CHIP_NAME[k] + ": " + t[k];
+      out.push(editable
+        ? '<button type="button" class="chip ' + t[k] + '" data-row-act="touch" data-k="' + k + '" title="' + label + '. Click to update." aria-label="' + label + '. Update">' + mark + CHIP_NAME[k] + "</button>"
+        : '<span class="chip ' + t[k] + '" title="' + label + '">' + mark + CHIP_NAME[k] + "</span>");
+    });
+    if (l.connected) out.push('<span class="chip conn" title="Connected on LinkedIn">Connected</span>');
+    return out.length ? '<div class="chips">' + out.join("") + "</div>" : '<span class="sub">None yet</span>';
+  }
+  function renderCounts() {
+    var pool = scoped();
+    var n = { answer: 0, due: 0, init: 0, active: 0, all: pool.length };
+    pool.forEach(function (l) {
+      if (l.needsAnswer) n.answer++;
+      if (isDue(l)) n.due++;
+      if (l.stage === "Initiated") n.init++;
+      if (!CLOSED[l.stage]) n.active++;
+    });
+    Object.keys(n).forEach(function (k) {
+      $("n-" + k).textContent = n[k];
+      $("f-" + k).setAttribute("aria-pressed", String(filter === k));
+    });
+    var demos = leads.filter(function (l) { return l.demo; });
+    $("demo-banner").hidden = !demos.length;
+    $("demo-remove").hidden = !canWrite;
+    var ss = senders(), sel = $("f-sender"), cur = sel.value;
+    sel.hidden = !ss.length;
+    $("lead-table").classList.toggle("no-sender", !ss.length);
+    sel.innerHTML = ['<option value="">Any sender</option>'].concat(ss.map(function (s) {
+      return "<option" + (s === cur ? " selected" : "") + ">" + esc(s) + "</option>";
+    })).join("");
+  }
+  function renderRows() {
+    var rows = visible(), t = today();
+    $("rows").innerHTML = rows.map(function (l) {
+      var d = l.nextDue, c = !d ? "" : d < t ? "overdue" : d === t ? "today" : "";
+      return '<tr data-id="' + esc(l.id) + '" tabindex="0" aria-selected="' + (selected === l.id) + '">' +
+        '<td class="id col-id">' + esc(l.id) + "</td>" +
+        '<td class="who"><b>' + (l.needsAnswer ? '<span class="dot" title="Replied, needs your answer"></span>' : "") + esc(l.name) + "</b><span>" +
+          esc([l.title, l.company].filter(Boolean).join(" · ")) + "</span>" +
+          (!$("f-pipe").value && l.pipeline ? '<span class="pipe">' + esc(l.pipeline) + "</span>" : "") + "</td>" +
+        "<td>" + touchChips(l) + "</td>" +
+        '<td><select class="pill stage-select ' + cls(l.stage) + '" data-row-act="stage" aria-label="Stage for ' + esc(l.name) + '"' + (canWrite ? "" : " disabled") + ">" +
+          STAGES.map(function (s) { return "<option" + (s === (l.stage || "New") ? " selected" : "") + ">" + s + "</option>"; }).join("") + "</select></td>" +
+        '<td class="next ' + c + '">' + (d
+          ? (canWrite
+            ? '<button type="button" class="nextbtn" data-row-act="next" title="Mark sent, skip or change the date"><b>' + fmtDate(d) + "</b>" + esc(l.nextDueWhat || "") + "</button>"
+            : "<b>" + fmtDate(d) + "</b>" + esc(l.nextDueWhat || ""))
+          : '<span class="sub">Nothing planned</span>') + "</td>" +
+        '<td class="sub col-sender">' + esc(l.sender || "") + "</td></tr>";
+    }).join("");
+    var empty = $("empty");
+    if (!leads.length) {
+      empty.hidden = false;
+      empty.innerHTML = started
+        ? "<p>No leads yet. " + (canWrite ? "Use <b>Add lead</b>, or a" : "A") + "sk Claude in any chat, for example: “add this lead to my CRM” with a LinkedIn profile, an email, or a list of leads.</p>"
+        : "<p>Your leads will appear here.</p>";
+    } else if (!rows.length) { empty.hidden = false; empty.innerHTML = "<p>No leads match this search or filter.</p>"; }
+    else empty.hidden = true;
+  }
+  var savedPipe = null;
+  try { savedPipe = localStorage.getItem("leads-crm.pipeline"); } catch (e) {}
+  function render() {
+    $("crm-name").textContent = settings.name || DEFAULTS.name;
+    renderPipes();
+    if (savedPipe != null) { var sel = $("f-pipe"); sel.value = savedPipe; if (sel.value !== savedPipe) sel.value = ""; if (leads.length) savedPipe = null; }
+    $("add-lead").hidden = !(db && canWrite);
+    $("open-settings").hidden = !(db && canAdmin);
+    $("ro-banner").hidden = !(db && !canWrite);
+    renderCounts(); renderRows();
+  }
+
+  /* ---- Detail panel ---- */
+  function currentLead() { return leads.find(function (x) { return x.id === selected; }); }
+
+  function itemHtml(it, idx, l, frozen) {
+    var t = today();
+    var planned = it.status === "draft" || it.status === "scheduled";
+    var over = planned && it.planned && it.planned < t;
+    var klass = it.kind === "event" ? "event" : planned ? "planned" + (over ? " overdue" : "") : esc(it.status || "");
+    var who = it.status === "received" ? "From " + esc((l.name || "them").split(" ")[0]) + (it.channel ? " · " + esc(it.channel) : "")
+      : "<b>" + esc(itemName(it)) + "</b>" + (it.channel && it.kind !== "email" && it.kind !== "dm" && it.kind !== "invite" ? " · " + esc(it.channel) : "") + (it.round === "first" ? " · first touch" : "");
+    var when;
+    var editable = canWrite && !frozen;
+    if (planned) {
+      when = !editable ? (it.planned ? "Planned " + fmtDate(it.planned) : "")
+        : '<label class="sub">Send on <input type="date" data-act="date" data-i="' + idx + '" value="' + esc(it.planned || "") + '" aria-label="Planned send date"></label>';
+    } else {
+      when = (it.status === "skipped" ? "Skipped" : it.status === "received" ? "Received " : it.status === "sent" ? (it.kind === "call" ? "Done " : "Sent ") : "") +
+        (it.status === "skipped" ? "" : fmtDate(it.date));
+    }
+    if (it.kind === "event") {
+      return '<div class="item event"><div class="top"><span>' + esc(it.label || it.body || "Event") + "</span><span>" + fmtDate(it.date) + "</span></div></div>";
+    }
+    var counter = "";
+    if (it.kind === "invite" && it.body) {
+      var n = String(it.body).length, lim = noteLimit();
+      counter = '<span class="count' + (n > lim ? " over" : "") + '">' + n + " / " + lim + " characters</span>";
+    }
+    var acts = [];
+    if (it.body) acts.push('<button class="btn" data-act="copy" data-i="' + idx + '">Copy' + (it.subject ? " body" : "") + "</button>");
+    if (it.subject) acts.push('<button class="btn" data-act="copysubj" data-i="' + idx + '">Copy subject</button>');
+    if (planned && editable) {
+      acts.push('<button class="btn primary" data-act="sent" data-i="' + idx + '">' + (it.kind === "call" ? "Mark done today" : "Mark sent today") + "</button>");
+      acts.push('<button class="btn" data-act="skip" data-i="' + idx + '">Skip</button>');
+    }
+    return '<div class="item ' + klass + '"><div class="top"><span>' + who + "</span><span>" + when + "</span></div>" +
+      (it.subject ? '<div class="subj">' + esc(it.subject) + "</div>" : "") +
+      (it.body ? "<p>" + esc(it.body) + "</p>" : "") +
+      (acts.length || counter ? '<div class="acts">' + acts.join("") + counter + "</div>" : "") + "</div>";
+  }
+
+  /* Keep what the person is typing when live data re-renders the lead panel. */
+  var draft = {};
+  var FORM_IDS = ["a-type", "a-channel", "a-date", "a-body", "d-tag"];
+  function renderDetail() {
+    if ((mode === "add" || mode === "edit" || mode === "settings") && formOpenFor === mode + ":" + (selected || "")) return;
+    var active = document.activeElement && document.activeElement.id;
+    FORM_IDS.forEach(function (fid) { var el = $(fid); if (el) draft[fid] = el.value; });
+    renderDetailInner();
+    FORM_IDS.forEach(function (fid) { var el = $(fid); if (el && draft[fid] != null) el.value = draft[fid]; });
+    if (active && FORM_IDS.indexOf(active) !== -1 && $(active)) $(active).focus();
+  }
+  function clearDraft(ids) { ids.forEach(function (fid) { delete draft[fid]; var el = $(fid); if (el) el.value = fid === "a-date" ? today() : ""; }); }
+  function setOpen(open) {
+    $("detail").classList.toggle("open", open);
+    document.querySelector(".main").classList.toggle("no-detail", !open);
+  }
+
+  function datalist(id, values) {
+    return '<datalist id="' + id + '">' + values.map(function (v) { return '<option value="' + esc(v) + '"></option>'; }).join("") + "</datalist>";
+  }
+  function field(id, label, value, opts) {
+    opts = opts || {};
+    var type = opts.type || "text";
+    return '<label class="field" for="' + id + '">' + esc(label) + (opts.required ? ' <span class="req">*</span>' : "") +
+      '<input type="' + type + '" id="' + id + '" value="' + esc(value || "") + '"' + (opts.list ? ' list="' + opts.list + '"' : "") +
+      (opts.placeholder ? ' placeholder="' + esc(opts.placeholder) + '"' : "") + (opts.required ? " required" : "") + ">" +
+      (opts.help ? "<small>" + esc(opts.help) + "</small>" : "") + "</label>";
+  }
+
+  function renderLeadForm(l) {
+    var box = $("detail");
+    var isEdit = !!l;
+    l = l || { sender: settings.defaultSender || "" };
+    var ss = senders(), pp = pipelines(), bb = list(settings.brands);
+    var html = '<div class="detail"><button type="button" class="detail-close" data-act="close" title="Close (Esc)" aria-label="Close">×</button>' +
+      '<div class="detail-head"><h3>' + (isEdit ? "Edit " + esc(l.name) : "Add a lead") + "</h3>" +
+      (isEdit ? "" : '<p class="hint">Claude can add leads for you too, with the profile text and outreach drafts. Here you add the basics.</p>') + "</div>" +
+      '<form class="form" id="lead-form" novalidate>' +
+      '<div class="grid">' +
+        field("lf-name", "Name", l.name, { required: true, placeholder: "Full name or business name" }) +
+        field("lf-title", "Title", l.title) +
+        field("lf-company", "Company", l.company) +
+        field("lf-location", "Location", l.location) +
+        field("lf-email", "Email", l.email, { type: "email" }) +
+        field("lf-phone", "Phone", l.phone, { type: "tel", placeholder: "+1 555 010 0100" }) +
+        field("lf-linkedin", "LinkedIn URL", l.linkedin, { type: "url", placeholder: "https://www.linkedin.com/in/…" }) +
+        field("lf-website", "Website", l.website, { type: "url", placeholder: "https://…" }) +
+        field("lf-pipeline", "Pipeline", l.pipeline, { list: "dl-pipes", placeholder: pp[0] || "Clients" }) +
+        field("lf-sender", "Sender", l.sender, { list: "dl-senders", placeholder: ss[0] || "Who contacts them" }) +
+        (bb.length || l.brand ? field("lf-brand", "Brand", l.brand, { list: "dl-brands" }) : "") +
+        field("lf-campaign", "Source", l.campaign, { placeholder: "List, campaign or where you found them" }) +
+      "</div>" +
+      field("lf-tags", "Tags", list(l.tags).join(", "), { help: "Separate with commas, for example: Hot, Agency partner" }) +
+      (isEdit ? "" : '<label class="field" for="lf-note">Notes<textarea id="lf-note" placeholder="Why this lead, what you know about them"></textarea></label>') +
+      datalist("dl-pipes", pp) + datalist("dl-senders", ss) + datalist("dl-brands", bb) +
+      '<div class="dupe" id="lf-dupe" hidden></div>' +
+      '<div class="actions"><button class="btn primary" type="submit">' + (isEdit ? "Save changes" : "Add lead") + '</button>' +
+      '<button class="btn" type="button" data-act="cancel">Cancel</button><span class="saved" id="d-saved" aria-live="polite"></span></div>' +
+      "</form></div>";
+    box.innerHTML = html;
+    formOpenFor = mode + ":" + (selected || "");
+    var first = $("lf-name"); if (first) first.focus();
+  }
+
+  function renderSettingsForm() {
+    var s = settings;
+    var html = '<div class="detail"><button type="button" class="detail-close" data-act="close" title="Close (Esc)" aria-label="Close">×</button>' +
+      '<div class="detail-head"><h3>Settings</h3><p class="hint">Claude reads these too. They stay in this CRM, private to the people you share it with.</p></div>' +
+      '<form class="form" id="settings-form" novalidate><div class="grid">' +
+        field("sf-name", "CRM name", s.name) +
+        field("sf-you", "Your name", s.you) +
+        field("sf-tz", "Time zone", s.timezone, { placeholder: "Europe/London", help: "Dates are counted in this zone." }) +
+        field("sf-limit", "Connection note limit", s.noteLimit, { type: "number", help: "LinkedIn allows 300 characters, or 200 on free accounts." }) +
+      "</div>" +
+      field("sf-senders", "Senders", list(s.senders).join(", "), { help: "People or accounts that send your outreach. Leave empty if it's only you." }) +
+      field("sf-default", "Default sender", s.defaultSender) +
+      field("sf-pipelines", "Pipelines", list(s.pipelines).join(", "), { help: "For example: Clients, Partners, Hiring." }) +
+      field("sf-brands", "Brands", list(s.brands).join(", "), { help: "Businesses you do outreach for, if more than one." }) +
+      '<label class="field" for="sf-rules">Your rules for Claude<textarea id="sf-rules" placeholder="For example: never mention pricing in a first message. Mark emails sent only when I say so.">' + esc(s.rules || "") + "</textarea>" +
+        "<small>Claude follows these whenever it works on your leads.</small></label>" +
+      '<div class="actions"><button class="btn primary" type="submit">Save settings</button><button class="btn" type="button" data-act="cancel">Cancel</button>' +
+      '<span class="saved" id="d-saved" aria-live="polite"></span></div></form></div>';
+    $("detail").innerHTML = html;
+    formOpenFor = "settings:" + (selected || "");
+  }
+
+  function renderDetailInner() {
+    var box = $("detail");
+    if (mode === "add") { setOpen(true); renderLeadForm(null); return; }
+    if (mode === "settings") { setOpen(true); renderSettingsForm(); return; }
+    var l = currentLead();
+    if (mode === "edit") {
+      if (l) { setOpen(true); renderLeadForm(l); return; }
+      mode = "lead";
+    }
+    formOpenFor = null;
+    setOpen(!!l);
+    if (!l) {
+      box.innerHTML = '<div class="detail"><p class="hint">Pick a lead to see what you sent, what is planned next, and everything saved about them.</p></div>';
+      return;
+    }
+    var frozen = l.stage === "Client";
+    var editable = canWrite;
+    var meta = [];
+    if (l.sender) meta.push("Sender: " + esc(l.sender));
+    if (l.pipeline) meta.push("Pipeline: " + esc(l.pipeline));
+    if (l.brand) meta.push(esc(l.brand));
+    if (l.campaign) meta.push("Source: " + esc(l.campaign));
+    if (safeUrl(l.chatUrl)) meta.push('<a href="' + esc(l.chatUrl) + '" target="_blank" rel="noopener">Source chat</a>');
+    if (l.firstContact) meta.push("First contact " + fmtDate(l.firstContact));
+    var links = [];
+    if (safeUrl(l.linkedin)) links.push('<a href="' + esc(l.linkedin) + '" target="_blank" rel="noopener">LinkedIn profile</a>');
+    else if (l.linkedin) links.push("<span>" + esc(l.linkedin) + "</span>");
+    if (safeUrl(l.website)) links.push('<a href="' + esc(l.website) + '" target="_blank" rel="noopener">Website</a>');
+    else if (l.website) links.push("<span>" + esc(l.website) + "</span>");
+    if (l.email) links.push("<span>" + esc(l.email) + ' <button class="linkbtn" data-act="copyemail">Copy</button></span>');
+    if (l.phone) links.push("<span>" + esc(l.phone) + ' <button class="linkbtn" data-act="copyphone">Copy</button></span>');
+
+    var html = '<div class="detail"><button type="button" class="detail-close" data-act="close" title="Close (Esc)" aria-label="Close lead details">×</button><div class="detail-head"><span class="id">' + esc(l.id) + (l.demo ? " · example" : "") + "</span><h3>" + esc(l.name) + "</h3>" +
+      '<div class="sub">' + esc([l.title, l.company].filter(Boolean).join(" at ")) + (l.location ? " · " + esc(l.location) : "") + "</div>" +
+      (links.length ? '<div class="meta">' + links.join("") + "</div>" : "") +
+      (meta.length ? '<div class="meta">' + meta.map(function (m) { return "<span>" + m + "</span>"; }).join("") + "</div>" : "") +
+      (editable ? '<div class="head-tools"><button class="btn" data-act="edit">Edit details</button><button class="btn danger" data-act="delete" id="d-delete">Delete lead</button></div>' : "") +
+      "</div>";
+
+    html += '<div class="controls"><label for="d-stage">Stage<select id="d-stage"' + (editable ? "" : " disabled") + ">" +
+      STAGES.map(function (s) { return "<option" + (s === l.stage ? " selected" : "") + ">" + s + "</option>"; }).join("") + "</select></label>";
+    if (editable && !l.connected && l.touches && l.touches.invite === "sent" && !frozen) html += '<button class="btn" data-act="connected">Mark connected</button>';
+    html += '<span class="saved" id="d-saved" aria-live="polite"></span></div>';
+
+    html += '<div class="tags" aria-label="Tags">' + list(l.tags).map(function (t, i) {
+      return '<span class="tag">' + esc(t) + (editable ? '<button data-act="untag" data-i="' + i + '" aria-label="Remove tag ' + esc(t) + '">×</button>' : "") + "</span>";
+    }).join("") + (editable ? '<input type="text" id="d-tag" placeholder="Add tag" aria-label="Add a tag">' : "") + "</div>";
+
+    if (frozen) html += '<div class="note">Client. The message history is closed, and pending follow-ups were cancelled.</div>';
+
+    var det = detailDoc;
+    if (det === undefined) {
+      html += '<p class="hint">Loading timeline and context…</p></div>';
+      box.innerHTML = html;
+      return;
+    }
+    det = det || {};
+    var tl = (det.timeline || []).map(function (t, i) { return { t: t, i: i }; });
+    var up = tl.filter(function (x) { return x.t.status === "draft" || x.t.status === "scheduled"; })
+      .sort(function (a, b) { return (a.t.planned || "9") < (b.t.planned || "9") ? -1 : (a.t.planned || "9") > (b.t.planned || "9") ? 1 : a.i - b.i; });
+    var hist = tl.filter(function (x) { return !(x.t.status === "draft" || x.t.status === "scheduled"); })
+      .sort(function (a, b) { var ad = a.t.date || "", bd = b.t.date || ""; return ad > bd ? -1 : ad < bd ? 1 : b.i - a.i; });
+
+    if (up.length) {
+      html += '<section class="block"><h2>Up next (' + up.length + ')</h2><div class="items">' +
+        up.map(function (x) { return itemHtml(x.t, x.i, l, frozen); }).join("") + "</div></section>";
+    }
+    html += '<section class="block"><h2>Message history (' + hist.filter(function (x) { return x.t.kind !== "event"; }).length + ')</h2><div class="items">' +
+      (hist.length ? hist.map(function (x) { return itemHtml(x.t, x.i, l, frozen); }).join("") : '<p class="hint">Nothing sent yet.</p>') + "</div></section>";
+
+    if (editable && !frozen) {
+      html += '<form class="addform" id="d-add"><h2>Add to history</h2><div class="row">' +
+        '<select id="a-type" aria-label="What to add"><option value="reply">Their reply</option><option value="sent">A message I sent</option><option value="call">A call</option><option value="note">Note</option></select>' +
+        '<select id="a-channel" aria-label="Channel"><option>LinkedIn</option><option>Email</option><option>InMail</option><option>Phone</option><option>WhatsApp</option><option>Other</option></select>' +
+        '<input type="date" id="a-date" value="' + today() + '" aria-label="Date"></div>' +
+        '<textarea id="a-body" placeholder="Paste the message, or write what happened" aria-label="Message text"></textarea>' +
+        '<div class="row"><button class="btn primary" type="submit">Save to history</button></div></form>';
+    }
+
+    var ctxHtml = "";
+    if (det.angle || det.project) {
+      ctxHtml += '<div class="ctx"><h4>Angle</h4><p>' + esc(det.angle || "") + (det.project ? (det.angle ? "\n" : "") + "Offer or proof: " + esc(det.project) : "") + "</p></div>";
+    }
+    (det.context || []).forEach(function (c, i) {
+      var long = String(c.text || "").length > 700 && !expanded[l.id + ":" + i];
+      ctxHtml += '<div class="ctx"><h4>' + esc(c.heading || "Context") + "</h4>" +
+        (safeUrl(c.link) ? '<div class="link"><a href="' + esc(c.link) + '" target="_blank" rel="noopener">' + esc(c.link) + "</a></div>" : (c.link ? '<div class="link">' + esc(c.link) + "</div>" : "")) +
+        (c.text ? '<p class="' + (long ? "clamp" : "") + '">' + esc(c.text) + "</p>" : "") +
+        (long ? '<div><button class="linkbtn" data-act="expand" data-i="' + i + '">Show all</button></div>' : "") + "</div>";
+    });
+    html += '<section class="block"><h2>Context</h2>' + (ctxHtml || '<p class="hint">No profile, post or notes saved yet.</p>') + "</section>";
+    html += "</div>";
+    box.innerHTML = html;
+  }
+
+  var toastTimer = null;
+  function flash(msg, kind) {
+    var s = $("d-saved");
+    if (s) { s.textContent = msg; s.className = "saved" + (kind ? " " + kind : ""); }
+    var t = $("toast");
+    t.textContent = msg; t.className = "toast" + (kind ? " " + kind : ""); t.hidden = false;
+    clearTimeout(toastTimer);
+    if (kind) toastTimer = setTimeout(function () { t.hidden = true; }, 2600);
+  }
+  function writeFailed(e, what) {
+    var code = (e && e.code) || "error";
+    if (code === "invalid_argument" && !busyCreate) { canWrite = false; render(); renderDetail(); flash("Your access doesn't let you change this CRM.", "err"); return; }
+    if (code === "quota_exceeded") { flash("The CRM's storage is full. Delete old leads or export and remove them, then try again.", "err"); return; }
+    flash("Could not " + what + " (" + code + "). Try again.", "err");
+  }
+  var busyCreate = false;
+
+  /* One change = fresh read of the detail doc, edit, write it back, then the lead's summary. */
+  function mutate(fn, okMsg, leadId) {
+    var l = leadId ? leads.find(function (x) { return x.id === leadId; }) : currentLead();
+    if (!db || !l || busy || !canWrite) return Promise.reject(null);
+    busy = true;
+    flash("Saving…");
+    var id = l.id;
+    return db.doc("details/" + id).get().then(function (snap) {
+      var det = snap.exists ? clone(snap.data()) : { id: id, context: [], timeline: [] };
+      det.timeline = det.timeline || [];
+      var lead = clone(l);
+      var leadPatch = fn(det, lead) || {};
+      Object.keys(leadPatch).forEach(function (k) { lead[k] = leadPatch[k]; });
+      if (CLOSED[lead.stage]) {
+        det.timeline.forEach(function (t) { if (t.status === "draft" || t.status === "scheduled") t.status = "skipped"; });
+      }
+      var s = summarize(det, lead);
+      Object.keys(s).forEach(function (k) { leadPatch[k] = s[k]; });
+      if (leadPatch.tags) leadPatch.search = searchTokens(Object.assign({}, lead, leadPatch));
+      leadPatch.updatedAt = new Date().toISOString();
+      det.updatedAt = leadPatch.updatedAt;
+      return db.doc("details/" + id).set(det).then(function () {
+        return db.doc("leads/" + id).update(leadPatch);
+      });
+    }).then(function () { busy = false; flash(okMsg || "Saved", "ok"); return true; },
+      function (e) { busy = false; writeFailed(e, "save"); return false; });
+  }
+  function run(fn, okMsg, leadId) { var p = mutate(fn, okMsg, leadId); if (p && p.catch) p.catch(function () {}); return p; }
+
+  /* ---- Add, edit and delete leads ---- */
+  function readLeadForm() {
+    function v(id) { var el = $(id); return el ? el.value.trim() : ""; }
+    var f = {
+      name: v("lf-name"), title: v("lf-title") || null, company: v("lf-company") || null, location: v("lf-location") || null,
+      email: v("lf-email") || null, phone: v("lf-phone") || null, linkedin: v("lf-linkedin") || null, website: v("lf-website") || null,
+      pipeline: v("lf-pipeline") || null, sender: v("lf-sender") || null, campaign: v("lf-campaign") || null,
+      tags: splitList(v("lf-tags"))
+    };
+    if ($("lf-brand")) f.brand = v("lf-brand") || null;
+    f.linkedinKey = linkedinKey(f.linkedin);
+    f.emailKey = emailKey(f.email);
+    f.phoneKey = phoneKey(f.phone);
+    f.search = searchTokens(f);
+    return f;
+  }
+  function findDupe(f, exceptId) {
+    return leads.find(function (l) {
+      if (l.id === exceptId) return false;
+      return (f.emailKey && l.emailKey === f.emailKey) || (f.linkedinKey && l.linkedinKey === f.linkedinKey) || (f.phoneKey && l.phoneKey === f.phoneKey);
+    });
+  }
+  function nextNumber() {
+    return leads.reduce(function (m, l) { return Math.max(m, +l.n || 0); }, 0) + 1;
+  }
+  function freeId(n, tries) {
+    var id = "L" + n;
+    return db.doc("leads/" + id).get().then(function (snap) {
+      if (!snap.exists) return { id: id, n: n };
+      if (tries >= 8) throw { code: "unavailable", message: "no free id" };
+      return freeId(n + 1, tries + 1);
+    });
+  }
+  function createLead(f, note) {
+    busyCreate = true; busy = true;
+    flash("Adding…");
+    return freeId(nextNumber(), 0).then(function (slot) {
+      var now = new Date().toISOString();
+      var det = { id: slot.id, angle: null, project: null, context: note ? [{ heading: "Notes", link: null, text: note }] : [], timeline: [], updatedAt: now };
+      var lead = Object.assign({ id: slot.id, n: slot.n, brand: null, chatUrl: null, stage: "New" }, f, { createdAt: now, updatedAt: now });
+      Object.assign(lead, summarize(det, lead));
+      return db.doc("details/" + slot.id).set(det).then(function () { return db.doc("leads/" + slot.id).set(lead); }).then(function () { return slot.id; });
+    }).then(function (id) { busyCreate = false; busy = false; flash("Added " + id, "ok"); return id; },
+      function (e) { busyCreate = false; busy = false; writeFailed(e, "add the lead"); return null; });
+  }
+  function saveLeadFields(id, f) {
+    busy = true;
+    flash("Saving…");
+    var patch = Object.assign({}, f, { updatedAt: new Date().toISOString() });
+    return db.doc("leads/" + id).update(patch).then(function () { busy = false; flash("Saved", "ok"); return true; },
+      function (e) { busy = false; writeFailed(e, "save"); return false; });
+  }
+  function deleteLead(id) {
+    busy = true;
+    flash("Deleting…");
+    return db.doc("details/" + id).delete().then(function () { return db.doc("leads/" + id).delete(); })
+      .then(function () { busy = false; flash("Deleted " + id, "ok"); return true; },
+        function (e) { busy = false; writeFailed(e, "delete"); return false; });
+  }
+  function removeDemos() {
+    var ids = leads.filter(function (l) { return l.demo; }).map(function (l) { return l.id; });
+    var chain = Promise.resolve();
+    ids.forEach(function (id) { chain = chain.then(function () { return db.doc("details/" + id).delete(); }).then(function () { return db.doc("leads/" + id).delete(); }); });
+    return chain.then(function () { flash("Examples removed", "ok"); }, function (e) { writeFailed(e, "remove the examples"); });
+  }
+  function saveSettings() {
+    function v(id) { var el = $(id); return el ? el.value.trim() : ""; }
+    var s = {
+      name: v("sf-name") || DEFAULTS.name, you: v("sf-you"), timezone: v("sf-tz"),
+      noteLimit: Math.max(1, Math.min(2000, parseInt(v("sf-limit"), 10) || 300)),
+      senders: splitList(v("sf-senders")), defaultSender: v("sf-default"),
+      pipelines: splitList(v("sf-pipelines")), brands: splitList(v("sf-brands")),
+      rules: ($("sf-rules") ? $("sf-rules").value : "").trim(),
+      updatedAt: new Date().toISOString()
+    };
+    flash("Saving…");
+    var ref = db.doc("settings/main");
+    return ref.get().then(function (snap) {
+      if (snap.exists) return ref.update(s);
+      s.createdAt = s.updatedAt; s.pageVersion = PAGE_VERSION;
+      return ref.set(s);
+    }).then(function () { flash("Settings saved", "ok"); return true; }, function (e) {
+      flash("Could not save settings (" + ((e && e.code) || "error") + "). Only the CRM's owner and editors can change them.", "err"); return false;
+    });
+  }
+
+  /* ---- Quick actions from the table, without opening the lead ---- */
+  function isPending(t) { return t.status === "draft" || t.status === "scheduled"; }
+  function firstOf(d, k, test) { return d.timeline.filter(function (t) { return t.kind === k && t.round === "first" && test(t); }); }
+  function nextItem(d) {
+    return d.timeline.filter(function (t) { return isPending(t) && t.planned; })
+      .sort(function (a, b) { return a.planned < b.planned ? -1 : a.planned > b.planned ? 1 : 0; })[0];
+  }
+  function connectedEvent() { return { id: "t" + Date.now(), kind: "event", label: "Connected on LinkedIn", status: "done", date: today() }; }
+  var ROW_ACTS = {
+    sent: function (d, k) { var t = firstOf(d, k, isPending)[0]; if (t) { t.status = "sent"; t.date = today(); } },
+    skip: function (d, k) { var t = firstOf(d, k, isPending)[0]; if (t) t.status = "skipped"; },
+    undo: function (d, k) { var a = firstOf(d, k, function (t) { return t.status === "sent"; }); var t = a[a.length - 1]; if (t) { t.status = t.planned ? "scheduled" : "draft"; delete t.date; } },
+    restore: function (d, k) { var t = firstOf(d, k, function (t) { return t.status === "skipped"; })[0]; if (t) t.status = t.planned ? "scheduled" : "draft"; },
+    connected: function (d) { d.timeline.push(connectedEvent()); return { connected: true }; },
+    nextsent: function (d) { var t = nextItem(d); if (t) { t.status = "sent"; t.date = today(); } },
+    nextskip: function (d) { var t = nextItem(d); if (t) t.status = "skipped"; },
+    nextdate: function (d, k, val) { var t = nextItem(d); if (t && val) { t.planned = val; if (t.status === "draft") t.status = "scheduled"; } }
+  };
+  var ROW_MSG = { sent: "Marked as sent", skip: "Skipped", undo: "Back to planned", restore: "Restored as planned", connected: "Marked connected",
+    nextsent: "Marked as sent", nextskip: "Skipped", nextdate: "Date changed" };
+
+  var menuFor = null, menuCtx = null;
+  function closeMenu() { var m = $("menu"); m.hidden = true; m.innerHTML = ""; if (menuFor && menuFor.focus) menuFor.focus(); menuFor = null; menuCtx = null; }
+  function openMenu(anchor, html) {
+    var m = $("menu");
+    m.innerHTML = html; m.hidden = false; menuFor = anchor;
+    var r = anchor.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
+    var left = Math.min(Math.max(8, r.left), window.innerWidth - mw - 8);
+    var top = r.bottom + 6 + mh > window.innerHeight ? Math.max(8, r.top - mh - 6) : r.bottom + 6;
+    m.style.left = left + "px"; m.style.top = top + "px";
+    var first = m.querySelector("button, input"); if (first) first.focus();
+  }
+  function menuBtn(act, text, primary) { return '<button type="button" class="btn' + (primary ? " primary" : "") + '" data-menu-act="' + act + '">' + text + "</button>"; }
+  function touchMenu(l, k) {
+    var st = (l.touches || {})[k], name = CHIP_NAME[k], h = '<div class="menu-title">' + esc(l.name) + " · " + name + "</div>";
+    if (st === "planned") h += menuBtn("sent", "Mark " + name + (k === "call" ? " done" : " sent") + " today", true) + menuBtn("skip", "Skip " + name);
+    else if (st === "sent") {
+      if (k === "invite" && !l.connected) h += menuBtn("connected", "Mark connected", true);
+      h += menuBtn("undo", "Undo: not sent yet");
+    } else h += menuBtn("restore", "Restore as planned");
+    return h;
+  }
+  function nextMenu(l) {
+    return '<div class="menu-title">' + esc(l.name) + " · " + esc(l.nextDueWhat || "Next touch") + "</div>" +
+      menuBtn("nextsent", "Mark sent today", true) + menuBtn("nextskip", "Skip it") +
+      '<label class="menu-date">Move to <input type="date" id="menu-date" value="' + esc(l.nextDue || "") + '"></label>' + menuBtn("nextdate", "Save new date");
+  }
+  $("menu").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-menu-act]"); if (!b || !menuCtx) return;
+    var act = b.getAttribute("data-menu-act"), ctx = menuCtx;
+    var val = act === "nextdate" ? ($("menu-date") && $("menu-date").value) : null;
+    if (act === "nextdate" && !val) return;
+    closeMenu();
+    run(function (d) { return ROW_ACTS[act](d, ctx.k, val); }, ROW_MSG[act], ctx.id);
+  });
+  document.addEventListener("click", function (e) {
+    if ($("menu").hidden) return;
+    if (e.target.closest("#menu") || e.target.closest("[data-row-act]")) return;
+    closeMenu();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (!$("menu").hidden) { closeMenu(); return; }
+    var t = e.target, typing = t && (t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && t.type !== "date"));
+    if (typing) return;
+    if (mode !== "lead") { leaveForm(); return; }
+    if (selected) closeDetail();
+  });
+  window.addEventListener("scroll", function () { if (!$("menu").hidden) closeMenu(); }, true);
+
+  function rowAction(e) {
+    var el = e.target.closest("[data-row-act]"); if (!el) return false;
+    var tr = el.closest("tr[data-id]"); var id = tr && tr.getAttribute("data-id");
+    var l = leads.find(function (x) { return x.id === id; }); if (!l) return true;
+    var act = el.getAttribute("data-row-act");
+    if (act === "stage") return true;
+    e.preventDefault();
+    if (menuFor === el) { closeMenu(); return true; }
+    if (act === "touch") { menuCtx = { id: id, k: el.getAttribute("data-k") }; openMenu(el, touchMenu(l, menuCtx.k)); }
+    else if (act === "next") { menuCtx = { id: id }; openMenu(el, nextMenu(l)); }
+    return true;
+  }
+
+  function copyText(text, btn) {
+    var done = function (ok) { if (btn) { var o = btn.textContent; btn.textContent = ok ? "Copied" : "Select and copy"; setTimeout(function () { btn.textContent = o; }, 1500); } };
+    try { navigator.clipboard.writeText(String(text || "")).then(function () { done(true); }, function () { done(false); }); }
+    catch (e) { done(false); }
+  }
+
+  var armed = null;
+  function arm(btn, label, onConfirm) {
+    if (armed && armed.btn === btn) { clearTimeout(armed.timer); armed = null; onConfirm(); return; }
+    if (armed) { armed.btn.classList.remove("armed"); armed.btn.textContent = armed.label; clearTimeout(armed.timer); }
+    var original = btn.textContent;
+    btn.classList.add("armed"); btn.textContent = label;
+    armed = { btn: btn, label: original, timer: setTimeout(function () { btn.classList.remove("armed"); btn.textContent = original; armed = null; }, 5000) };
+  }
+
+  function leaveForm() {
+    mode = "lead"; formOpenFor = null;
+    if (!selected) setOpen(false);
+    renderDetail();
+  }
+
+  $("detail").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-act]"); if (!b || b.tagName === "INPUT") return;
+    var act = b.getAttribute("data-act"), i = +b.getAttribute("data-i");
+    var det = detailDoc || {}, tl = det.timeline || [], l = currentLead();
+    if (act === "close") { if (mode !== "lead") leaveForm(); else closeDetail(); return; }
+    if (act === "cancel") { leaveForm(); return; }
+    if (act === "copy") copyText(tl[i] && tl[i].body, b);
+    else if (act === "copysubj") copyText(tl[i] && tl[i].subject, b);
+    else if (act === "copyemail") copyText(l && l.email, b);
+    else if (act === "copyphone") copyText(l && l.phone, b);
+    else if (act === "expand") { expanded[l.id + ":" + i] = true; renderDetail(); }
+    else if (act === "edit") { mode = "edit"; formOpenFor = null; renderDetail(); }
+    else if (act === "delete") {
+      arm(b, "Click again to delete " + (l ? l.id : ""), function () {
+        var id = l.id;
+        deleteLead(id).then(function (ok) { if (ok && selected === id) closeDetail(); });
+      });
+    }
+    else if (act === "sent") run(function (d) { var t = d.timeline[i]; if (t) { t.status = "sent"; t.date = today(); } }, "Marked as sent");
+    else if (act === "skip") run(function (d) { var t = d.timeline[i]; if (t) t.status = "skipped"; }, "Skipped");
+    else if (act === "connected") run(function (d) { d.timeline.push(connectedEvent()); return { connected: true }; }, "Marked connected");
+    else if (act === "untag") run(function (d, lead) { var tags = list(lead.tags).slice(); tags.splice(i, 1); return { tags: tags }; }, "Tag removed");
+  });
+  $("detail").addEventListener("change", function (e) {
+    var el = e.target;
+    if (el.id === "d-stage") {
+      var v = el.value;
+      run(function () { return { stage: v }; }, v === "Client" ? "Saved. History closed and pending follow-ups cancelled." : "Stage saved");
+    } else if (el.getAttribute("data-act") === "date") {
+      var i = +el.getAttribute("data-i"), val = el.value || null;
+      run(function (d) { var t = d.timeline[i]; if (t) { t.planned = val; if (val && t.status === "draft") t.status = "scheduled"; } }, "Date saved");
+    }
+  });
+  $("detail").addEventListener("keydown", function (e) {
+    if (e.target.id === "d-tag" && e.key === "Enter") {
+      e.preventDefault();
+      var v = e.target.value.trim(); if (!v) return;
+      var p = run(function (d, lead) { var tags = list(lead.tags).slice(); if (tags.indexOf(v) === -1) tags.push(v); return { tags: tags }; }, "Tag added");
+      if (p) p.then(function (ok) { if (ok) clearDraft(["d-tag"]); }, function () {});
+    }
+  });
+  $("detail").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var form = e.target;
+    if (form.id === "d-add") {
+      var type = $("a-type").value, ch = $("a-channel").value, date = $("a-date").value || today(), body = $("a-body").value.trim();
+      if (!body) { flash("Write the message or what happened first.", "err"); return; }
+      var p = run(function (d) {
+        var kind = type === "reply" ? "reply" : type === "note" ? "note" : type === "call" ? "call"
+          : (ch === "Email" ? "email" : ch === "InMail" ? "inmail" : ch === "LinkedIn" ? "dm" : ch === "Phone" ? "call" : "message");
+        var status = type === "reply" ? "received" : type === "note" ? "done" : "sent";
+        d.timeline.push({ id: "t" + Date.now(), kind: kind, round: null, channel: ch, status: status, date: date, body: body });
+      }, "Added to history");
+      if (p) p.then(function (ok) { if (ok) clearDraft(["a-body", "a-date"]); }, function () {});
+      return;
+    }
+    if (form.id === "lead-form") {
+      var f = readLeadForm();
+      if (!f.name) { flash("Add a name first.", "err"); $("lf-name").focus(); return; }
+      var editingId = mode === "edit" ? selected : null;
+      var dupe = findDupe(f, editingId);
+      if (dupe) {
+        var box = $("lf-dupe");
+        box.hidden = false;
+        box.innerHTML = "This looks like " + esc(dupe.id) + ", " + esc(dupe.name) + ", already in your CRM. " +
+          '<button type="button" class="linkbtn" data-open="' + esc(dupe.id) + '">Open ' + esc(dupe.id) + "</button>";
+        return;
+      }
+      if (busy) return;
+      if (editingId) {
+        saveLeadFields(editingId, f).then(function (ok) { if (ok) { mode = "lead"; formOpenFor = null; renderDetail(); } });
+      } else {
+        var note = $("lf-note") ? $("lf-note").value.trim() : "";
+        createLead(f, note).then(function (id) { if (id) { mode = "lead"; formOpenFor = null; select(id, true); } });
+      }
+      return;
+    }
+    if (form.id === "settings-form") {
+      saveSettings().then(function (ok) { if (ok) { mode = "lead"; formOpenFor = null; if (!selected) setOpen(false); renderDetail(); } });
+    }
+  });
+  $("detail").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-open]"); if (!b) return;
+    mode = "lead"; formOpenFor = null; select(b.getAttribute("data-open"), true);
+  });
+
+  function closeDetail() {
+    selected = null; detailDoc = undefined; mode = "lead"; formOpenFor = null;
+    if (detailUnsub) { detailUnsub(); detailUnsub = null; }
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+    renderRows(); renderDetail();
+  }
+  function select(id, force) {
+    if (selected === id && !force) return;
+    if (selected !== id) {
+      selected = id;
+      detailDoc = undefined;
+      if (detailUnsub) { detailUnsub(); detailUnsub = null; }
+      if (db) {
+        detailUnsub = db.doc("details/" + id).onSnapshot(function (snap) {
+          if (selected !== id) return;
+          detailDoc = snap.exists ? snap.data() : null;
+          renderDetail();
+        }, function () {
+          if (selected !== id) return;
+          detailDoc = null; renderDetail();
+        });
+      }
+    }
+    if (location.hash.slice(1) !== id) { try { history.replaceState(null, "", "#" + id); } catch (e) {} }
+    renderRows();
+    renderDetail();
+  }
+
+  $("rows").addEventListener("click", function (e) {
+    if (rowAction(e)) return;
+    var tr = e.target.closest("tr[data-id]"); if (!tr) return;
+    var id = tr.getAttribute("data-id");
+    if (mode !== "lead") { mode = "lead"; formOpenFor = null; }
+    if (id === selected) closeDetail(); else select(id);
+  });
+  $("rows").addEventListener("change", function (e) {
+    var el = e.target; if (el.getAttribute("data-row-act") !== "stage") return;
+    var id = el.closest("tr[data-id]").getAttribute("data-id"), v = el.value;
+    run(function () { return { stage: v }; }, v === "Client" ? "Client. History closed, pending follow-ups cancelled." : "Stage saved", id);
+  });
+  $("rows").addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    if (e.target.closest("[data-row-act]")) return;
+    var tr = e.target.closest("tr[data-id]"); if (tr) { e.preventDefault(); mode = "lead"; formOpenFor = null; select(tr.getAttribute("data-id")); }
+  });
+  $("q").addEventListener("input", renderRows);
+  $("f-stage").addEventListener("change", renderRows);
+  $("f-sender").addEventListener("change", renderRows);
+  $("f-pipe").addEventListener("change", function () {
+    try { localStorage.setItem("leads-crm.pipeline", $("f-pipe").value); } catch (e) {}
+    render();
+  });
+  document.querySelectorAll(".tile").forEach(function (b) {
+    b.addEventListener("click", function () { filter = b.getAttribute("data-filter"); render(); });
+  });
+  $("add-lead").addEventListener("click", function () { mode = "add"; formOpenFor = null; renderDetail(); });
+  $("open-settings").addEventListener("click", function () { mode = "settings"; formOpenFor = null; renderDetail(); });
+  $("demo-remove").addEventListener("click", function () {
+    var b = $("demo-remove");
+    arm(b, "Click again to remove the examples", function () { removeDemos(); });
+  });
+  window.addEventListener("hashchange", function () {
+    var h = location.hash.slice(1);
+    if (h && leads.some(function (l) { return l.id === h; })) { mode = "lead"; formOpenFor = null; select(h); }
+  });
+  $("f-stage").innerHTML = '<option value="">All stages</option>' + STAGES.map(function (s) { return "<option>" + s + "</option>"; }).join("");
+
+  /* ---- Export ---- */
+  function csvCell(v) {
+    var s = Array.isArray(v) ? v.join("; ") : v == null ? "" : String(v);
+    if (/^[=+\-@]/.test(s) && !/^[+\-]?[\d\s().\-]+$/.test(s)) s = "'" + s;
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  function exportMsg(m, k) { var s = $("exp-msg"); s.textContent = m; s.className = "saved" + (k ? " " + k : ""); }
+  function slug() { return String(settings.name || "leads-crm").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "leads-crm"; }
+  $("exp-csv").addEventListener("click", function () {
+    var cols = ["id", "pipeline", "name", "title", "company", "location", "email", "phone", "linkedin", "website", "sender", "brand", "campaign", "stage", "tags", "connected", "nextDue", "nextDueWhat", "lastOut", "lastIn", "firstContact", "chatUrl"];
+    var rows = [cols.join(",")].concat(leads.map(function (l) { return cols.map(function (c) { return csvCell(l[c]); }).join(","); }));
+    downloads.save({ filename: slug() + "-" + today() + ".csv", data: rows.join("\n") })
+      .then(function () { exportMsg("Saved", "ok"); }, function (e) { var d = e && e.code === "declined"; exportMsg(d ? "" : "Export failed", d ? "" : "err"); });
+  });
+  $("exp-json").addEventListener("click", function () {
+    exportMsg("Preparing…");
+    db.collection("details").get().then(function (snap) {
+      var data = { exportedAt: new Date().toISOString(), pageVersion: PAGE_VERSION, settings: settings, leads: leads, details: snap.docs.map(function (d) { return d.data(); }) };
+      return downloads.save({ filename: slug() + "-backup-" + today() + ".json", data: JSON.stringify(data, null, 2) });
+    }).then(function () { exportMsg("Saved", "ok"); }, function (e) { var d = e && e.code === "declined"; exportMsg(d ? "" : "Backup failed", d ? "" : "err"); });
+  });
+
+  /* ---- Start ---- */
+  window.__leadsCrm = { summarize: summarize, searchTokens: searchTokens, linkedinKey: linkedinKey, emailKey: emailKey, phoneKey: phoneKey, version: PAGE_VERSION };
+  render();
+  renderDetail();
+  var timer = setTimeout(function () { $("status-line").textContent = "Can't reach your lead data yet. What you see may be out of date."; }, 10000);
+
+  if (!window.claude || typeof window.claude.use !== "function") {
+    clearTimeout(timer);
+    $("status-line").textContent = "Open this page on claude.ai to load your leads.";
+    return;
+  }
+  window.claude.use("downloads").then(function (d) {
+    downloads = d;
+    if (d) { $("exp-csv").hidden = false; $("exp-json").hidden = false; }
+  });
+  window.claude.use("user").then(function (u) {
+    if (!u) return;
+    u.can("data.write").then(function (v) { if (v === false) { canWrite = false; render(); renderDetail(); } });
+    u.canEdit().then(function (v) { canAdmin = !!v; render(); });
+  });
+  window.claude.use("db").then(function (handle) {
+    if (!handle) {
+      clearTimeout(timer);
+      $("status-line").textContent = "Lead data isn't available in this view. Open the page on claude.ai while signed in.";
+      return;
+    }
+    db = handle;
+    db.doc("settings/main").onSnapshot(function (snap) {
+      settingsExists = !!snap.exists;
+      settings = Object.assign(clone(DEFAULTS), snap.exists ? clone(snap.data()) : {});
+      render();
+      if (mode === "lead") renderDetail();
+    }, function () {});
+    db.collection("leads").onSnapshot(function (snap) {
+      leads = snap.docs.map(function (d) { var x = Object.assign({}, d.data()); x.id = x.id || d.id; return x; });
+      if (!snap.metadata.fromCache) {
+        started = true;
+        clearTimeout(timer);
+        $("status-line").textContent = leads.length + (leads.length === 1 ? " lead" : " leads") + " · updates live";
+      }
+      if (selected && !leads.some(function (l) { return l.id === selected; }) && !snap.metadata.fromCache) { closeDetail(); }
+      render();
+      var h = location.hash.slice(1);
+      if (!selected && h && leads.some(function (l) { return l.id === h; })) select(h);
+      else renderDetail();
+    }, function (e) {
+      clearTimeout(timer);
+      $("status-line").textContent = "Lead data stopped loading (" + ((e && e.code) || "error") + "). Reload the page to try again.";
+    });
+  });
+})();
+</script>

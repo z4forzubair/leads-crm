@@ -1,0 +1,11 @@
+{
+  "name": "leads-crm-tests",
+  "private": true,
+  "description": "Browser test for the Leads CRM page",
+  "scripts": {
+    "test": "node tests/page.test.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

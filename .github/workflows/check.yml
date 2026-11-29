@@ -1,0 +1,57 @@
+name: check
+
+on:
+  push:
+  pull_request:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    strategy:
+      fail-fast: false
+      matrix:
+        # crm.py supports Python 3.8 and later (macOS's own python3 is 3.9).
+        # uv installs any version on any runner image.
+        python: ["3.8", "3.13"]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Python ${{ matrix.python }}
+        run: uv python install ${{ matrix.python }}
+      - name: Skill, page and setup guide agree
+        run: uv run --no-project --python ${{ matrix.python }} python tools/check.py
+      - name: Helper script
+        run: uv run --no-project --python ${{ matrix.python }} python -m unittest discover -s tests -v
+      - name: Skill zip builds
+        run: uv run --no-project --python ${{ matrix.python }} python tools/build.py
+
+  page:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: CRM page in a browser, against a stand-in database
+        run: npm test
+
+  release:
+    if: github.event_name == 'release'
+    needs: [python, page]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/build.py
+      - name: Attach the skill zip to the release
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/leads-crm.zip --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}

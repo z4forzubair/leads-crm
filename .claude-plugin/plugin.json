@@ -1,0 +1,22 @@
+{
+  "name": "leads-crm",
+  "displayName": "Leads CRM",
+  "version": "0.1.0",
+  "description": "A lead CRM that lives in your Claude account: a live page with its own database that Claude keeps up to date as you work leads in any chat. Add leads or whole lists, log messages and replies, plan follow-ups, and see who is waiting for an answer.",
+  "author": {
+    "name": "Muhammad Zubair",
+    "url": "https://github.com/z4forzubair"
+  },
+  "homepage": "https://github.com/z4forzubair/leads-crm",
+  "repository": "https://github.com/z4forzubair/leads-crm",
+  "license": "MIT",
+  "keywords": [
+    "crm",
+    "leads",
+    "sales",
+    "outreach",
+    "lead-generation",
+    "follow-ups",
+    "artifacts"
+  ]
+}
