@@ -205,6 +205,7 @@ async function computeSummaries(page) {
   await page.click('tr[data-id="L2"] td.who');
   await page.waitForSelector("#detail.open .detail-head h3");
   ok(await page.evaluate(() => { const r = document.getElementById("detail").getBoundingClientRect(); return r.right <= window.innerWidth + 1 && r.left >= 0; }), "the lead panel slides in within the screen on a phone");
+  await page.waitForSelector("#detail .item");
   const panel = await page.textContent("#detail");
   ok(panel.includes("Other IDs: SU-LI-0044") && panel.includes("From Omar · LinkedIn"), "the panel shows Other IDs, and a channel saved as linkedin reads LinkedIn");
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "phone-lead.png") });
