@@ -30,7 +30,7 @@ Then read `settings/main` once per conversation: it holds the user's senders, pi
 Requires a paid Claude plan (artifact databases aren't on Free), and a session with the `Artifact` tool. Follow `<skill folder>/references/setup.md`: one short question, publish the page with its access rules, write the settings and two clearly marked example leads, check the access rules, and hand over the link.
 
 ## Updating the page
-This skill ships page version 1. If `settings/main.pageVersion` is lower, offer once to update the page: republish `<skill folder>/assets/leads-crm.html` to the CRM's `url`, passing the same `capabilities` as in setup, then set `pageVersion` to 1. The data stays. Never republish without the user's yes.
+This skill ships page version 2. If `settings/main.pageVersion` is lower, offer once to update the page: republish `<skill folder>/assets/leads-crm.html` to the CRM's `url` without `capabilities`, so the CRM keeps its access rules, then set `pageVersion` to 2. The data stays. Never republish without the user's yes.
 
 ## The user's rules
 `settings/main.rules` is free text the user wrote for you, such as "Mark emails sent only when I say so" or "Never mention pricing in a first message". Follow it whenever you work on leads. Where it conflicts with a default in this skill, it wins.
@@ -52,9 +52,10 @@ Three collections. Dates are `YYYY-MM-DD` in the user's time zone (`settings/mai
 | `chatUrl` | The chat where the lead was worked on, if known. Never invent one. |
 | `stage` | New, Initiated, Contacted, Replied, Meeting, Proposal, Client, Lost or Not interested. |
 | `tags` | The user's own labels, such as `"Hot"`. |
+| `refs` | IDs the lead has elsewhere, such as a sheet's row ID or another CRM's record ID. `[]` if none. |
 | `linkedinKey` | Lowercase handle from `linkedin.com/in/<handle>`. Sales Navigator URLs have none: keep the URL in `linkedin` and leave the key `null` until the public URL is known. |
 | `emailKey`, `phoneKey` | Lowercase email; phone digits only (6 or more). Otherwise `null`. |
-| `search` | Lowercase tokens: each word of name and company (2 or more characters), the email and its domain, the LinkedIn handle, the phone digits, and each tag. |
+| `search` | Lowercase tokens: each word of name and company (2 or more characters), and any word with a hyphen, dot or apostrophe also whole (`pop-up`, `fixai.tech`); the email and its domain; the website's domain without `www.`; the LinkedIn handle; the phone digits; each tag; and each of `refs`. |
 | Derived | `touches`, `connected`, `nextDue`, `nextDueWhat`, `lastIn`, `lastOut`, `needsAnswer`, `firstContact`: recomputed on every write, see Derived fields. |
 | `createdAt`, `updatedAt` | Timestamps. |
 
@@ -63,6 +64,7 @@ Three collections. Dates are `YYYY-MM-DD` in the user's time zone (`settings/mai
 - `context`: an ordered list of `{heading, link, text}`. Paste profiles verbatim under "LinkedIn profile" (or "Sales Navigator profile"), dropping only page boilerplate such as "People also viewed". Notes you made from a page go under "Profile notes (from page)". A post goes under "Post: <short title>", with its URL as `link`. Any other source gets its own heading and link.
 - `timeline`: every touch, in the order added: `{id, kind, round, label, channel, subject, body, planned, date, status}`.
   - `kind`: `invite` (LinkedIn connection note), `inmail`, `email`, `dm` (LinkedIn message), `message` (any other channel: WhatsApp, X, SMS..., named in `channel`), `call`, `reply` (from them), `note`, or `event` (for example "Connected on LinkedIn").
+  - `channel`: where it happened, spelled the usual way: LinkedIn, Email, WhatsApp, X, Phone.
   - `round`: `"first"` for the first touch on each channel, `"follow-up"` for follow-ups, `null` for anything else.
   - `label`: the shown name, such as `"Follow-up 1"`.
   - `planned`: the send date of a draft; `date`: when it was sent, received or happened.
@@ -77,11 +79,11 @@ Three collections. Dates are `YYYY-MM-DD` in the user's time zone (`settings/mai
 ## Operations
 Scope: inside another skill's run, or when the user names a pipeline, filter every list, due and search query by `pipeline` and talk only about leads in it.
 
-**Find a lead.** Use the strongest key the message offers: an email (`emailKey ==`), a LinkedIn URL with a handle (`linkedinKey ==`), a phone number (`phoneKey ==`), otherwise `search array-contains` one token: the most distinctive one first (last name, then a company word, then first name), trying the next if nothing matches. If several leads match, show a short list (ID, name, company, stage) and ask which. Then get `details/<ID>` and work from its context and timeline.
+**Find a lead.** Use the strongest key the message offers: an email (`emailKey ==`), a LinkedIn URL with a handle (`linkedinKey ==`), a phone number (`phoneKey ==`), an ID from another system such as a sheet's row ID (`search array-contains` it, lowercased), otherwise `search array-contains` one token: the most distinctive one first (last name, then a company word, then first name), trying the next if nothing matches. If several leads match, show a short list (ID, name, company, stage) and ask which. Then get `details/<ID>` and work from its context and timeline.
 
 **Add a lead.** Check for duplicates first, by `linkedinKey`, then `emailKey`, then `phoneKey`, then name tokens against the company. If the lead exists, update it instead; if it exists under another sender, tell the user before anything is sent. New ID: query `leads` ordered by `n` descending with limit 1, and use `L<n+1>`. Write both documents in one batch. The stage starts at New and then follows the derived rules.
 
-**Add a list** (a sheet, CSV or pasted table). Read it, map its columns to the fields, and list the whole `leads` collection once (paging with the cursor) to check every row for duplicates in one pass. Number new leads consecutively from the highest `n`. Write them in batches of up to 25 leads (50 documents) each. Report how many were added, updated and skipped as duplicates, with the ID range.
+**Add a list** (a sheet, CSV or pasted table). Read it, map its columns to the fields (a row ID or record ID column goes in `refs`), and list the whole `leads` collection once (paging with the cursor) to check every row for duplicates in one pass, by the keys above and by `refs`. Number new leads consecutively from the highest `n`. Write them in batches of up to 25 leads (50 documents) each. Report how many were added, updated and skipped as duplicates, with the ID range.
 
 **Plan outreach.** Add each draft to the timeline with status `draft`, or `scheduled` once it has a `planned` date. The first connection note, InMail, email, DM, message or call on each channel gets `round: "first"`; follow-ups get `round: "follow-up"` and a label such as "Follow-up 1". A connection note stays within `noteLimit` characters.
 

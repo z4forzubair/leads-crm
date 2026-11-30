@@ -73,6 +73,17 @@ class Keys(unittest.TestCase):
         for token in ("josé", "müller", "café", "co", "ltd", "cafe.example", "hot lead"):
             self.assertIn(token, k["search"])
 
+    def test_compound_words_website_and_refs(self):
+        k = crm.keys({"name": "Mary-Jane O'Brien", "company": "fixai.tech (Pop-up)", "website": "https://www.Verropay.com/about",
+                      "refs": ["SU-LI-0044", " Row 7 ", ""], "tags": None})
+        for token in ("mary-jane", "mary", "jane", "o'brien", "brien", "fixai.tech", "fixai", "tech", "pop-up", "pop", "up",
+                      "verropay.com", "su-li-0044", "row 7"):
+            self.assertIn(token, k["search"])
+        self.assertNotIn("www.verropay.com", k["search"])
+        self.assertNotIn("", k["search"])
+        self.assertIsNone(crm.website_host("localhost:3000"))
+        self.assertEqual(crm.website_host("verropay.com"), "verropay.com")
+
     def test_missing_keys(self):
         k = crm.keys({"name": "Sam", "email": "nope", "linkedin": "https://www.linkedin.com/sales/lead/ACwAAA", "phone": "123"})
         self.assertEqual((k["emailKey"], k["linkedinKey"], k["phoneKey"]), (None, None, None))

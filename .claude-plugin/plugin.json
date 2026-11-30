@@ -1,7 +1,7 @@
 {
   "name": "leads-crm",
   "displayName": "Leads CRM",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A lead CRM that lives in your Claude account: a live page with its own database that Claude keeps up to date as you work leads in any chat. Add leads or whole lists, log messages and replies, plan follow-ups, and see who is waiting for an answer.",
   "author": {
     "name": "Muhammad Zubair",

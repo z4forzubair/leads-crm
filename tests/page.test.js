@@ -26,10 +26,10 @@ const SEED = {
       { id: "t2", kind: "invite", round: "first", label: "Connection note", body: "Hi Maya, enjoyed your post on dispatch.", planned: day(-1), status: "scheduled" },
       { id: "t3", kind: "email", round: "follow-up", label: "Follow-up 1", subject: "Re: Dispatch at Northwind", body: "Following up.", planned: day(2), status: "scheduled" }
     ] },
-  "leads/L2": { id: "L2", n: 2, name: "Omar Haddad", title: "Founder", company: "Cedar Clinics", email: null, emailKey: null, linkedin: null, linkedinKey: null, phone: "+44 20 7946 0958", phoneKey: "442079460958", sender: "Ben", pipeline: "Partners", stage: "New", tags: [], search: ["omar", "haddad", "cedar", "clinics", "442079460958"] },
+  "leads/L2": { id: "L2", n: 2, name: "Omar Haddad", title: "Founder", company: "Cedar Clinics", email: null, emailKey: null, linkedin: null, linkedinKey: null, phone: "+44 20 7946 0958", phoneKey: "442079460958", sender: "Ben", pipeline: "Partners", stage: "New", tags: [], refs: ["SU-LI-0044"], search: ["omar", "haddad", "cedar", "clinics", "442079460958", "su-li-0044"] },
   "details/L2": { id: "L2", context: [], timeline: [
       { id: "t1", kind: "dm", round: "first", label: "LinkedIn message", body: "Hi Omar", date: day(-5), status: "sent" },
-      { id: "t2", kind: "reply", round: null, channel: "LinkedIn", body: "Sounds interesting, tell me more.", date: day(-1), status: "received" }
+      { id: "t2", kind: "reply", round: null, channel: "linkedin", body: "Sounds interesting, tell me more.", date: day(-1), status: "received" }
     ] },
   "leads/D1": { id: "D1", n: 0, demo: true, name: "Sample Lead", company: "Example Co", stage: "New", tags: [], search: ["sample", "lead", "example", "co"] },
   "details/D1": { id: "D1", context: [], timeline: [] }
@@ -89,6 +89,8 @@ async function computeSummaries(page) {
   console.log("search and filters");
   await page.fill("#q", "4420794");
   ok((await page.$$("#rows tr")).length === 1 && (await page.textContent("#rows tr")).includes("Omar"), "search by phone digits finds Omar");
+  await page.fill("#q", "su-li-0044");
+  ok((await page.$$("#rows tr")).length === 1 && (await page.textContent("#rows tr")).includes("Omar"), "search by an Other ID finds Omar");
   await page.fill("#q", "");
   await page.selectOption("#f-pipe", "Partners");
   ok((await page.$$("#rows tr")).length === 1, "pipeline filter keeps one lead");
@@ -124,6 +126,7 @@ async function computeSummaries(page) {
   await page.fill("#lf-email", "Priya@Lumen.example");
   await page.fill("#lf-linkedin", "https://www.linkedin.com/in/priya-nair/");
   await page.fill("#lf-tags", "Agency partner, Hot");
+  await page.fill("#lf-refs", "Row 12");
   await page.fill("#lf-note", "Asked about our pricing on a webinar.");
   ok((await page.inputValue("#lf-sender")) === "Ana", "a new lead gets the default sender");
   await page.click('#lead-form button[type="submit"]');
@@ -131,6 +134,7 @@ async function computeSummaries(page) {
   const L3 = await page.evaluate(() => window.__mock.get("leads/L3"));
   ok(L3.n === 3 && L3.emailKey === "priya@lumen.example" && L3.linkedinKey === "priya-nair", "L3 created with lookup keys");
   ok(L3.stage === "New" && L3.touches && L3.touches.email === null, "L3 starts New with null touches");
+  ok(JSON.stringify(L3.refs) === '["Row 12"]' && L3.search.includes("row 12"), "Other IDs are saved and searchable");
   ok((await page.evaluate(() => window.__mock.get("details/L3").context[0].text)) === "Asked about our pricing on a webinar.", "the note is saved as context");
   await page.waitForSelector("#detail .detail-head h3");
   ok((await page.textContent("#detail .detail-head h3")) === "Priya Nair", "the new lead opens");
@@ -140,13 +144,20 @@ async function computeSummaries(page) {
   await page.click('#lead-form button[type="submit"]');
   await page.waitForSelector("#lf-dupe:not([hidden])");
   ok((await page.textContent("#lf-dupe")).includes("L3"), "adding the same email again points to L3 instead");
+  await page.fill("#lf-email", "");
+  await page.fill("#lf-refs", "ROW 12");
+  await page.click('#lead-form button[type="submit"]');
+  await settle(page);
+  ok((await page.textContent("#lf-dupe")).includes("L3"), "the same Other ID also points to L3");
   ok(!(await page.evaluate(() => window.__mock.get("leads/L4"))), "no duplicate was created");
   await page.click('#lf-dupe button[data-open="L3"]');
   await page.click('#detail button[data-act="edit"]');
   await page.fill("#lf-company", "Lumen Labs");
+  await page.fill("#lf-website", "https://www.lumen.example/about");
   await page.click('#lead-form button[type="submit"]');
   await page.waitForFunction(() => window.__mock.get("leads/L3").company === "Lumen Labs");
-  ok((await page.evaluate(() => window.__mock.get("leads/L3").search)).includes("labs"), "editing the company updates search tokens");
+  const s3 = await page.evaluate(() => window.__mock.get("leads/L3").search);
+  ok(s3.includes("labs") && s3.includes("lumen.example") && s3.includes("row 12"), "editing updates search tokens: company words, website domain, Other IDs kept");
   await page.waitForSelector('#detail button[data-act="delete"]');
   await page.click('#detail button[data-act="delete"]');
   ok(!!(await page.evaluate(() => window.__mock.get("leads/L3"))), "one click on Delete doesn't delete");
@@ -173,6 +184,7 @@ async function computeSummaries(page) {
   await settle(page);
   const dl = await page.evaluate(() => window.__mock.downloads[0]);
   ok(dl && /\.csv$/.test(dl.filename) && dl.data.split("\n")[0].startsWith("id,pipeline,name") && dl.data.includes("+44 20 7946 0958") && !dl.data.includes("'+44"), "CSV export has the header and keeps phone numbers as they are");
+  ok(dl.data.split("\n")[0].includes(",tags,refs,") && dl.data.includes("SU-LI-0044"), "CSV export has Other IDs");
   await page.click("#exp-json");
   await page.waitForFunction(() => window.__mock.downloads.length === 2);
   const backup = JSON.parse(await page.evaluate(() => window.__mock.downloads[1].data));
@@ -193,6 +205,8 @@ async function computeSummaries(page) {
   await page.click('tr[data-id="L2"] td.who');
   await page.waitForSelector("#detail.open .detail-head h3");
   ok(await page.evaluate(() => { const r = document.getElementById("detail").getBoundingClientRect(); return r.right <= window.innerWidth + 1 && r.left >= 0; }), "the lead panel slides in within the screen on a phone");
+  const panel = await page.textContent("#detail");
+  ok(panel.includes("Other IDs: SU-LI-0044") && panel.includes("From Omar · LinkedIn"), "the panel shows Other IDs, and a channel saved as linkedin reads LinkedIn");
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "phone-lead.png") });
   await page.keyboard.press("Escape");
 
@@ -239,7 +253,9 @@ async function computeSummaries(page) {
   ok(parityOk, CASES.length + " timeline cases derive identically in crm.py and the page");
   const KEYCASES = [
     { name: "José Müller", company: "Café & Co_Ltd", email: " Jose@Cafe.EXAMPLE ", linkedin: "https://www.linkedin.com/in/Jose-Muller/?trk=x", phone: "+49 (0)30 1234-567", tags: ["Hot lead", "x"] },
-    { name: "Sam", company: null, email: "not-an-email", linkedin: "https://www.linkedin.com/sales/lead/ACwAAA", phone: "123", tags: [] }
+    { name: "Sam", company: null, email: "not-an-email", linkedin: "https://www.linkedin.com/sales/lead/ACwAAA", phone: "123", tags: [] },
+    { name: "Mary-Jane O'Brien", company: "fixai.tech (Pop-up) Zain’s", website: "https://www.Verropay.com/about?x=1", refs: ["SU-LI-0044", " Row 7 ", ""], tags: ["Agency partner"] },
+    { name: "  A.I. Labs ", company: "", website: "localhost:3000", refs: null, tags: null }
   ];
   let keysOk = true;
   for (const lead of KEYCASES) {

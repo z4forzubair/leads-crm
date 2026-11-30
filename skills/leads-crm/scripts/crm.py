@@ -97,6 +97,15 @@ def phone_key(p):
     return d if len(d) >= 6 else None
 
 
+def website_host(u):
+    m = re.match(r"(?:[a-z][a-z0-9+.\-]*://)?(?:www\.)?([^/?#:\s]+)", str(u or "").strip().lower())
+    return m.group(1) if m and m.group(1).find(".") > 0 else None
+
+
+def _strings(v):
+    return [x for x in v if isinstance(x, str) and x.strip()] if isinstance(v, list) else []
+
+
 def search_tokens(lead):
     out = {}
 
@@ -104,16 +113,23 @@ def search_tokens(lead):
         w = str(w or "").strip().lower()
         if len(w) >= 2:
             out[w] = 1
-    for w in re.split(r"[\W_]+", "%s %s" % (lead.get("name") or "", lead.get("company") or "")):
-        add(w)
+    for chunk in re.split(r"\s+", "%s %s" % (lead.get("name") or "", lead.get("company") or "")):
+        w = re.sub(r"^[\W_]+|[\W_]+$", "", chunk)
+        if re.search(r"[-.'’]", w):  # pop-up, fixai.tech, o'brien: whole, and in parts below
+            add(w)
+        for part in re.split(r"[\W_]+", w):
+            add(part)
     ek = email_key(lead.get("email"))
     if ek:
         add(ek)
         add(ek.split("@", 1)[1])
+    add(website_host(lead.get("website")))
     add(linkedin_key(lead.get("linkedin")))
     add(phone_key(lead.get("phone")))
-    for t in lead.get("tags") or []:
+    for t in _strings(lead.get("tags")):
         add(t)
+    for r in _strings(lead.get("refs")):
+        add(r)
     return list(out)
 
 
@@ -141,7 +157,7 @@ def examples(today):
     l1 = {"id": "D1", "n": 0, "demo": True, "name": "Jordan Example", "title": "Founder", "company": "Example Analytics Studio",
           "location": "Example City", "website": None, "linkedin": None, "email": None, "phone": None,
           "sender": None, "brand": None, "pipeline": None, "campaign": "Example leads", "chatUrl": None,
-          "stage": "New", "tags": ["Example"]}
+          "stage": "New", "tags": ["Example"], "refs": []}
     d2 = {"id": "D2", "angle": "Example: replied to a cold email and asked for a call.", "project": None,
           "context": [{"heading": "Notes (example)", "link": None, "text": "Made-up lead. Runs a family bakery with two shops and wants online orders."}],
           "timeline": [
@@ -152,7 +168,7 @@ def examples(today):
     l2 = {"id": "D2", "n": 0, "demo": True, "name": "Sam Sample", "title": "Owner", "company": "Sample Bakery",
           "location": "Example Town", "website": None, "linkedin": None, "email": None, "phone": None,
           "sender": None, "brand": None, "pipeline": None, "campaign": "Example leads", "chatUrl": None,
-          "stage": "New", "tags": ["Example"]}
+          "stage": "New", "tags": ["Example"], "refs": []}
     for lead, det in ((l1, d1), (l2, d2)):
         lead.update(keys(lead))
         lead.update(summarize(det, lead))

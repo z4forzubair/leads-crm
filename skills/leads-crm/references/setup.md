@@ -43,7 +43,7 @@ Create `settings/main` (no `if_version`, since it's new):
   "timezone": "<IANA zone, e.g. Europe/London>",
   "noteLimit": 300,
   "rules": "",
-  "pageVersion": 1,
+  "pageVersion": 2,
   "createdAt": "<now>",
   "updatedAt": "<now>"
 }

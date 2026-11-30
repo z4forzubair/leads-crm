@@ -1,6 +1,6 @@
 <title>Leads CRM</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="leads-crm-page-version" content="1">
+<meta name="leads-crm-page-version" content="2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -256,7 +256,7 @@ section.block { display: grid; gap: 8px; }
   "use strict";
   /* Leads CRM page. The leads-crm skill reads and writes the same database with the same rules:
      settings/main, leads/<ID> (small summary) and details/<ID> (context and timeline). */
-  var PAGE_VERSION = 1;
+  var PAGE_VERSION = 2;
   var STAGES = ["New", "Initiated", "Contacted", "Replied", "Meeting", "Proposal", "Client", "Lost", "Not interested"];
   var AUTO = { "New": 1, "Initiated": 1, "Contacted": 1 };
   var CLOSED = { "Client": 1, "Lost": 1, "Not interested": 1 };
@@ -299,6 +299,8 @@ section.block { display: grid; gap: 8px; }
   function safeUrl(u) { return /^https:\/\//i.test(String(u || "")) ? String(u) : null; }
   function cls(s) { return String(s || "").replace(/[^A-Za-z0-9]+/g, "-"); }
   function itemName(it) { return it.label || KIND_NAME[it.kind] || it.kind || "Item"; }
+  var CHANNEL_NAMES = { linkedin: "LinkedIn", email: "Email", inmail: "InMail", phone: "Phone", call: "Call", whatsapp: "WhatsApp", x: "X", sms: "SMS", web: "Web" };
+  function chanName(c) { return CHANNEL_NAMES[String(c || "").trim().toLowerCase()] || c; }
   function list(v) { return Array.isArray(v) ? v.filter(function (x) { return typeof x === "string" && x.trim(); }) : []; }
   function splitList(s) {
     var seen = {}, out = [];
@@ -315,15 +317,25 @@ section.block { display: grid; gap: 8px; }
   function decodeURIComponentSafe(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }
   function emailKey(e) { var s = String(e || "").trim().toLowerCase(); return s && s.indexOf("@") > 0 ? s : null; }
   function phoneKey(p) { var d = String(p || "").replace(/\D+/g, ""); return d.length >= 6 ? d : null; }
+  function websiteHost(u) {
+    var m = String(u || "").trim().toLowerCase().match(/^(?:[a-z][a-z0-9+.\-]*:\/\/)?(?:www\.)?([^\/?#:\s]+)/);
+    return m && m[1].indexOf(".") > 0 ? m[1] : null;
+  }
   function searchTokens(l) {
     var t = {};
     function add(w) { w = String(w || "").toLowerCase().trim(); if (w.length >= 2) t[w] = 1; }
-    String((l.name || "") + " " + (l.company || "")).split(/[^\p{L}\p{N}]+/u).forEach(add);
+    String((l.name || "") + " " + (l.company || "")).split(/\s+/).forEach(function (chunk) {
+      var w = chunk.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+      if (/[-.'’]/.test(w)) add(w);   /* pop-up, fixai.tech, o'brien: whole, and in parts below */
+      w.split(/[^\p{L}\p{N}]+/u).forEach(add);
+    });
     var ek = emailKey(l.email);
     if (ek) { add(ek); add(ek.split("@")[1]); }
+    add(websiteHost(l.website));
     add(linkedinKey(l.linkedin));
     add(phoneKey(l.phone));
     list(l.tags).forEach(add);
+    list(l.refs).forEach(add);
     return Object.keys(t);
   }
 
@@ -372,7 +384,7 @@ section.block { display: grid; gap: 8px; }
   function isDue(l) { return !!(l.nextDue && l.nextDue <= today() && !CLOSED[l.stage]); }
   function haystack(l) {
     return [l.id, l.name, l.title, l.company, l.email, l.phone, l.linkedin, l.campaign, l.sender, l.brand, l.location]
-      .concat(l.tags || [], l.search || []).join(" ").toLowerCase();
+      .concat(list(l.tags), list(l.refs), list(l.search)).join(" ").toLowerCase();
   }
   function pipelines() {
     var set = {}, out = [];
@@ -507,8 +519,8 @@ section.block { display: grid; gap: 8px; }
     var planned = it.status === "draft" || it.status === "scheduled";
     var over = planned && it.planned && it.planned < t;
     var klass = it.kind === "event" ? "event" : planned ? "planned" + (over ? " overdue" : "") : esc(it.status || "");
-    var who = it.status === "received" ? "From " + esc((l.name || "them").split(" ")[0]) + (it.channel ? " · " + esc(it.channel) : "")
-      : "<b>" + esc(itemName(it)) + "</b>" + (it.channel && it.kind !== "email" && it.kind !== "dm" && it.kind !== "invite" ? " · " + esc(it.channel) : "") + (it.round === "first" ? " · first touch" : "");
+    var who = it.status === "received" ? "From " + esc((l.name || "them").split(" ")[0]) + (it.channel ? " · " + esc(chanName(it.channel)) : "")
+      : "<b>" + esc(itemName(it)) + "</b>" + (it.channel && it.kind !== "email" && it.kind !== "dm" && it.kind !== "invite" ? " · " + esc(chanName(it.channel)) : "") + (it.round === "first" ? " · first touch" : "");
     var when;
     var editable = canWrite && !frozen;
     if (planned) {
@@ -592,6 +604,7 @@ section.block { display: grid; gap: 8px; }
         field("lf-campaign", "Source", l.campaign, { placeholder: "List, campaign or where you found them" }) +
       "</div>" +
       field("lf-tags", "Tags", list(l.tags).join(", "), { help: "Separate with commas, for example: Hot, Agency partner" }) +
+      field("lf-refs", "Other IDs", list(l.refs).join(", "), { help: "IDs this lead has elsewhere, such as a sheet's row ID. Separate with commas." }) +
       (isEdit ? "" : '<label class="field" for="lf-note">Notes<textarea id="lf-note" placeholder="Why this lead, what you know about them"></textarea></label>') +
       datalist("dl-pipes", pp) + datalist("dl-senders", ss) + datalist("dl-brands", bb) +
       '<div class="dupe" id="lf-dupe" hidden></div>' +
@@ -647,6 +660,7 @@ section.block { display: grid; gap: 8px; }
     if (l.pipeline) meta.push("Pipeline: " + esc(l.pipeline));
     if (l.brand) meta.push(esc(l.brand));
     if (l.campaign) meta.push("Source: " + esc(l.campaign));
+    if (list(l.refs).length) meta.push("Other IDs: " + esc(list(l.refs).join(", ")));
     if (safeUrl(l.chatUrl)) meta.push('<a href="' + esc(l.chatUrl) + '" target="_blank" rel="noopener">Source chat</a>');
     if (l.firstContact) meta.push("First contact " + fmtDate(l.firstContact));
     var links = [];
@@ -773,7 +787,7 @@ section.block { display: grid; gap: 8px; }
       name: v("lf-name"), title: v("lf-title") || null, company: v("lf-company") || null, location: v("lf-location") || null,
       email: v("lf-email") || null, phone: v("lf-phone") || null, linkedin: v("lf-linkedin") || null, website: v("lf-website") || null,
       pipeline: v("lf-pipeline") || null, sender: v("lf-sender") || null, campaign: v("lf-campaign") || null,
-      tags: splitList(v("lf-tags"))
+      tags: splitList(v("lf-tags")), refs: splitList(v("lf-refs"))
     };
     if ($("lf-brand")) f.brand = v("lf-brand") || null;
     f.linkedinKey = linkedinKey(f.linkedin);
@@ -785,7 +799,9 @@ section.block { display: grid; gap: 8px; }
   function findDupe(f, exceptId) {
     return leads.find(function (l) {
       if (l.id === exceptId) return false;
-      return (f.emailKey && l.emailKey === f.emailKey) || (f.linkedinKey && l.linkedinKey === f.linkedinKey) || (f.phoneKey && l.phoneKey === f.phoneKey);
+      var refs = list(l.refs).map(function (r) { return r.toLowerCase(); });
+      return (f.emailKey && l.emailKey === f.emailKey) || (f.linkedinKey && l.linkedinKey === f.linkedinKey) || (f.phoneKey && l.phoneKey === f.phoneKey) ||
+        list(f.refs).some(function (r) { return refs.indexOf(r.toLowerCase()) >= 0; });
     });
   }
   function nextNumber() {
@@ -1118,7 +1134,7 @@ section.block { display: grid; gap: 8px; }
   function exportMsg(m, k) { var s = $("exp-msg"); s.textContent = m; s.className = "saved" + (k ? " " + k : ""); }
   function slug() { return String(settings.name || "leads-crm").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "leads-crm"; }
   $("exp-csv").addEventListener("click", function () {
-    var cols = ["id", "pipeline", "name", "title", "company", "location", "email", "phone", "linkedin", "website", "sender", "brand", "campaign", "stage", "tags", "connected", "nextDue", "nextDueWhat", "lastOut", "lastIn", "firstContact", "chatUrl"];
+    var cols = ["id", "pipeline", "name", "title", "company", "location", "email", "phone", "linkedin", "website", "sender", "brand", "campaign", "stage", "tags", "refs", "connected", "nextDue", "nextDueWhat", "lastOut", "lastIn", "firstContact", "chatUrl"];
     var rows = [cols.join(",")].concat(leads.map(function (l) { return cols.map(function (c) { return csvCell(l[c]); }).join(","); }));
     downloads.save({ filename: slug() + "-" + today() + ".csv", data: rows.join("\n") })
       .then(function () { exportMsg("Saved", "ok"); }, function (e) { var d = e && e.code === "declined"; exportMsg(d ? "" : "Export failed", d ? "" : "err"); });

@@ -9,7 +9,7 @@ Outreach usually ends up spread across chats, sheets and notes, so when a lead r
 - **Every lead in one page**: who they are, the profile or post you found them through, every message planned, sent and received, and the stage.
 - **Claude does the bookkeeping.** "Add this lead", "log her reply", "mark the invite sent", "what's due today?" work in any chat, and Claude loads a lead's full history before it writes the next message.
 - **Today at a glance**: who replied and is waiting for your answer, which follow-ups are due or late, and what's planned next for each lead.
-- **Works with lists**: give Claude a sheet or CSV of leads and it adds them all, skipping the ones already in your CRM.
+- **Works with lists**: give Claude a sheet or CSV of leads and it adds them all, skipping the ones already in your CRM. Each row's ID from your sheet stays on the lead, so you can find it by that ID later.
 - **Your own rules**: write instructions under Settings ("mark emails sent only when I say so", "never mention pricing in a first message") and Claude follows them.
 - **Built for teams**: several senders and pipelines, and access controlled by the page's Share menu.
 
