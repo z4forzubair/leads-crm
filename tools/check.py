@@ -65,13 +65,23 @@ def main():
 
     pv = re.search(r"var PAGE_VERSION = (\d+);", page)
     meta = re.search(r'<meta name="leads-crm-page-version" content="(\d+)">', page)
-    ships = re.search(r"This skill ships page version (\d+)", skill)
-    sets = re.search(r"set `pageVersion` to (\d+)", skill)
     setup_v = re.search(r'"pageVersion": (\d+)', setup)
-    versions = {"page script": pv, "page meta": meta, "SKILL.md ships": ships, "SKILL.md sets": sets, "setup.md": setup_v}
-    found = {k: v.group(1) if v else None for k, v in versions.items()}
-    if None in found.values() or len(set(found.values())) != 1:
-        err("page version differs or is missing: %s" % found)
+    # Hosted skill talks to the shared API/MCP; legacy Claude artifact page still ships.
+    hosted = "hosted" in skill.split("---", 2)[-1][:400].lower() or "/api/v1/" in skill
+    if hosted:
+        legacy = {"page script": pv, "page meta": meta, "setup.md": setup_v}
+        found = {k: v.group(1) if v else None for k, v in legacy.items()}
+        if None in found.values() or len(set(found.values())) != 1:
+            err("legacy page version differs or is missing: %s" % found)
+        if "whats_due" not in skill or "get_lead" not in skill:
+            err("SKILL.md (hosted) must document the slim MCP/API tools")
+    else:
+        ships = re.search(r"This skill ships page version (\d+)", skill)
+        sets = re.search(r"set `pageVersion` to (\d+)", skill)
+        versions = {"page script": pv, "page meta": meta, "SKILL.md ships": ships, "SKILL.md sets": sets, "setup.md": setup_v}
+        found = {k: v.group(1) if v else None for k, v in versions.items()}
+        if None in found.values() or len(set(found.values())) != 1:
+            err("page version differs or is missing: %s" % found)
 
     for name in ("STAGES", "FIRST_KINDS"):
         a, b = js_array(page, name), py_list(crm, name)

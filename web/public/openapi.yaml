@@ -1,0 +1,169 @@
+openapi: 3.1.0
+info:
+  title: Leads CRM API
+  version: 1.0.0
+  description: >
+    Slim intent API for the shared Leads CRM. Designed for AI clients
+    (Claude, Grok, ChatGPT Actions). Prefer these few endpoints over
+    generic CRM CRUD.
+servers:
+  - url: /
+security:
+  - bearerAuth: []
+paths:
+  /api/v1/settings:
+    get:
+      operationId: get_settings
+      summary: Workspace settings (once per conversation)
+      responses:
+        "200":
+          description: Settings
+    patch:
+      operationId: update_settings
+      summary: Update settings (owner/editor)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Updated settings
+  /api/v1/due:
+    get:
+      operationId: whats_due
+      summary: Follow-ups due and leads needing an answer
+      parameters:
+        - in: query
+          name: pipeline
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Compact due lists
+  /api/v1/find:
+    get:
+      operationId: find_lead
+      summary: Find leads by strong keys or search token
+      parameters:
+        - in: query
+          name: email
+          schema: { type: string }
+        - in: query
+          name: linkedin
+          schema: { type: string }
+        - in: query
+          name: phone
+          schema: { type: string }
+        - in: query
+          name: ref
+          schema: { type: string }
+        - in: query
+          name: q
+          schema: { type: string }
+        - in: query
+          name: pipeline
+          schema: { type: string }
+      responses:
+        "200":
+          description: Short matches
+  /api/v1/leads:
+    get:
+      operationId: list_leads
+      summary: List compact leads
+      responses:
+        "200":
+          description: Lead list
+    post:
+      operationId: add_or_update_lead
+      summary: Add or update a lead (dedupe by LinkedIn/email/phone)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Created or updated
+  /api/v1/leads/{id}:
+    get:
+      operationId: get_lead
+      summary: Full lead details for the lead in focus
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Lead + details
+  /api/v1/plan:
+    post:
+      operationId: plan_outreach
+      summary: Add draft/scheduled timeline items
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, items]
+      responses:
+        "200":
+          description: Planned items
+  /api/v1/mark-sent:
+    post:
+      operationId: mark_sent
+      summary: Mark planned messages as sent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, items]
+      responses:
+        "200":
+          description: Updated lead
+  /api/v1/log:
+    post:
+      operationId: log_event
+      summary: Log reply, send, call, note, or connect event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, kind]
+      responses:
+        "200":
+          description: Updated lead
+  /api/v1/import:
+    post:
+      operationId: import_leads
+      summary: Import CSV or Claude CRM JSON backup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        "200":
+          description: Import counts
+  /api/mcp:
+    post:
+      operationId: mcp_jsonrpc
+      summary: MCP JSON-RPC (tools/list, tools/call)
+      responses:
+        "200":
+          description: JSON-RPC response
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: API key starting with lcrm_

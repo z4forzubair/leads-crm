@@ -1,9 +1,14 @@
 {
-  "name": "leads-crm-tests",
+  "name": "leads-crm",
   "private": true,
-  "description": "Browser test for the Leads CRM page",
+  "description": "Shared Leads CRM (hosted web app + Claude skill)",
   "scripts": {
-    "test": "node tests/page.test.js"
+    "test": "npm --prefix web test && python3 tests/test_crm.py && node tests/page.test.js",
+    "test:web": "npm --prefix web test",
+    "check": "python3 tools/check.py",
+    "build:skill": "python3 tools/build.py",
+    "dev": "npm --prefix web run dev",
+    "build": "npm --prefix web run build"
   },
   "devDependencies": {
     "playwright": "1.63.0"
